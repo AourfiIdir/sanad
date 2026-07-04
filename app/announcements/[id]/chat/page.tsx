@@ -2,58 +2,49 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/utils/supabase/server";
-import Chat from "@/components/chat";
+import { startConversation } from "@/lib/conversations";
 
-type Conversation = {
-  id: string;
-  announcement_id: string;
-  patient_id: string | null;
-  volunteer_id: string | null;
-};
-
-export default async function AnnouncementChatPage({ params }: { params: Promise<{ id: string }> | { id: string } }) {
+export default async function AnnouncementChatPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const cookieStore = await cookies();
   const supabase = createClient(cookieStore);
 
-  // Try to find an existing conversation for this announcement
-  const { data, error } = await supabase
-    .from("conversations")
-    .select("*")
-    .eq("announcement_id", id)
-    .limit(1)
-    .maybeSingle();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
-  if (error) {
-    console.error("Failed to load conversation:", error);
-  }
-
-  const conversation = (data ?? null) as Conversation | null;
-
-  // If a conversation exists, redirect to the canonical conversation page
-  if (conversation?.id) {
-    redirect(`/announcements/${id}/${conversation.id}`);
-  }
-
-  // If no conversation exists, render the chat UI which will create a conversation when the user sends the first message.
-  return (
-    <main className="bg-background text-on-background">
-      <header className="sticky top-0 z-50 bg-surface shadow-sm">
-        <div className="mx-auto flex h-20 max-w-[1280px] items-center justify-between px-4 md:px-6 xl:px-8">
-          <Link className="text-[32px] font-bold text-primary" href="/">
-            L&apos;Escale Médicale
+  if (!user) {
+    return (
+      <main className="bg-background text-on-background">
+        <div className="mx-auto flex min-h-screen max-w-[1280px] flex-col items-center justify-center px-4">
+          <p className="text-on-surface-variant">Vous devez être connecté pour envoyer un message.</p>
+          <Link className="mt-4 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-on-primary" href="/">
+            Retour à l&apos;accueil
           </Link>
         </div>
-      </header>
+      </main>
+    );
+  }
 
-      <div className="mx-auto max-w-[1280px] px-4 py-10 md:px-6 md:py-14 xl:px-8">
-        <div className="mx-auto max-w-2xl">
-          <h1 className="mb-4 text-2xl font-semibold text-primary">Conversation</h1>
-          <p className="mb-6 text-sm text-on-surface-variant">Échangez en privé avec la personne concernée par cette annonce.</p>
+  let conversation: Awaited<ReturnType<typeof startConversation>>;
 
-          <Chat announcementId={id} initialConversationId={null} />
+  try {
+    conversation = await startConversation(supabase, user.id, id);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Une erreur est survenue";
+
+    return (
+      <main className="bg-background text-on-background">
+        <div className="mx-auto flex min-h-screen max-w-[1280px] flex-col items-center justify-center px-4 text-center">
+          <span className="material-symbols-outlined mb-4 text-5xl text-outline">error</span>
+          <p className="text-on-surface-variant">{message}</p>
+          <Link className="mt-4 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-on-primary" href={`/announcements/${id}`}>
+            Retour à l&apos;annonce
+          </Link>
         </div>
-      </div>
-    </main>
-  );
+      </main>
+    );
+  }
+
+  redirect(`/announcements/${id}/${conversation.id}`);
 }

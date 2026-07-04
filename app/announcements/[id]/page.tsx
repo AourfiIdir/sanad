@@ -81,8 +81,7 @@ export default async function AnnouncementDetailPage({ params }: { params: Promi
     .from("announcements")
     .select(`
       *,
-      product:products(id, name, photo_path, category),
-      user:users(id, name, city)
+      product:products(id, name, photo_path, category)
     `)
     .eq("id", id)
     .single();
@@ -91,7 +90,13 @@ export default async function AnnouncementDetailPage({ params }: { params: Promi
     notFound();
   }
 
-  const announcement = data as AnnouncementDetail;
+  const { data: author } = await supabase
+    .from("user_public_profile")
+    .select("id, name, city")
+    .eq("id", data.user_id)
+    .maybeSingle();
+
+  const announcement = { ...data, user: author ?? null } as AnnouncementDetail;
   const meta = getTypeMeta(announcement.type);
   const authorName = announcement.user?.name ?? "Anonyme";
 
@@ -108,6 +113,9 @@ export default async function AnnouncementDetailPage({ params }: { params: Promi
             </Link>
             <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-secondary" href="/announcements">
               Dons
+            </Link>
+            <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-secondary" href="/messages">
+              Messages
             </Link>
             <Link className="border-b-2 border-secondary pb-1 text-sm font-semibold text-secondary" href="/announcements">
               Détail
@@ -134,6 +142,7 @@ export default async function AnnouncementDetailPage({ params }: { params: Promi
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+
           <div className="space-y-6 lg:col-span-2">
             <div className="overflow-hidden rounded-xl bg-surface-container-low aspect-video relative shadow-sm border border-outline-variant/30">
               <Image
@@ -155,7 +164,7 @@ export default async function AnnouncementDetailPage({ params }: { params: Promi
                   <li className="flex items-center justify-between border-b border-outline-variant/10 py-2"><span className="text-on-surface-variant font-medium">Type</span><span className="text-primary">{announcement.product?.name ?? "Non précisé"}</span></li>
                   <li className="flex items-center justify-between border-b border-outline-variant/10 py-2"><span className="text-on-surface-variant font-medium">Quantité</span><span className="text-primary">{announcement.quantity ?? "Non précisée"}</span></li>
                   <li className="flex items-center justify-between border-b border-outline-variant/10 py-2"><span className="text-on-surface-variant font-medium">Wilaya</span><span className="text-primary">{announcement.wilaya ?? "Non précisée"}</span></li>
-                  <li className="flex items-center justify-between py-2"><span className="text-on-surface-variant font-medium">Date</span><span className="text-error font-semibold">{formatTravelDate(announcement.travel_date)}</span></li>
+                  <li className="flex items-center justify-between py-2"><span className="text-on-surface-variant font-medium">{announcement.type === "offer" ? "Date du voyage" : "Date limite"}</span><span className="text-error font-semibold">{formatTravelDate(announcement.travel_date)}</span></li>
                 </ul>
               </div>
 
@@ -223,28 +232,7 @@ export default async function AnnouncementDetailPage({ params }: { params: Promi
                   <span className="material-symbols-outlined">chat_bubble</span>
                   {meta.actionLabel}
                 </Link>
-                <div className="grid grid-cols-2 gap-3">
-                  <button className="flex items-center justify-center gap-2 rounded-xl border border-outline-variant py-3 text-sm text-on-surface-variant transition hover:bg-surface-container-low" type="button">
-                    <span className="material-symbols-outlined text-[20px]">share</span>
-                    Partager
-                  </button>
-                  <button className="flex items-center justify-center gap-2 rounded-xl border border-outline-variant py-3 text-sm text-on-surface-variant transition hover:bg-surface-container-low" type="button">
-                    <span className="material-symbols-outlined text-[20px]">flag</span>
-                    Signaler
-                  </button>
-                </div>
               </div>
-
-              <div className="mt-6 border-t border-outline-variant/20 pt-4 text-center">
-                <p className="text-xs font-medium uppercase tracking-wider text-outline">Temps de réponse habituel</p>
-                <p className="text-sm font-semibold text-secondary">Moins de 2 heures</p>
-              </div>
-            </div>
-
-            <div className="rounded-xl border border-tertiary/10 bg-tertiary-container/5 p-4">
-                <p className="text-xs text-on-surface-variant">
-                  <strong className="text-tertiary">Conseil de sécurité :</strong> Privilégiez les lieux publics pour la remise du don et vérifiez l&apos;emballage à réception.
-                </p>
             </div>
           </aside>
         </div>

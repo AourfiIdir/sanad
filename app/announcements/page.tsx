@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { AnnouncementsBrowser, type AnnouncementPreview } from "@/components/announcements-browser";
 import { createClient } from "@/utils/supabase/server";
 
+
 type AnnouncementSearchParams = {
   wilaya?: string | string[];
   type?: string | string[];
@@ -59,12 +60,12 @@ async function AnnouncementsPageContent({ searchParams }: AnnouncementsPageProps
   const cookieStore = await cookies();
   const supabase = createClient(cookieStore);
   const resolvedSearchParams = searchParams ? await searchParams : {};
-  const { data, error } = await supabase
+
+  const { data: announcements, error } = await supabase
     .from('announcements')
     .select(`
       *,
-      product:products(id, name, photo_path, category),
-      user:users(id, name, city)
+      product:products(id, name, photo_path, category)
     `)
     .order('created_at', { ascending: false });
 
@@ -72,9 +73,30 @@ async function AnnouncementsPageContent({ searchParams }: AnnouncementsPageProps
     console.error("Failed to load announcements page:", error);
   }
 
+  const raw = (announcements ?? []) as (Omit<AnnouncementPreview, "user"> & { user_id: string })[];
+
+  // fetch users separately (avoids dependency on FK relationships for joins)
+  const userIds = [...new Set(raw.map((a) => a.user_id).filter(Boolean))];
+  const userMap: Record<string, { id: string; name: string; city: string | null }> = {};
+
+  if (userIds.length > 0) {
+    const { data: users } = await supabase
+      .from("user_public_profile")
+      .select("id, name, city")
+      .in("id", userIds);
+    for (const u of users ?? []) {
+      userMap[u.id] = u;
+    }
+  }
+
+  const enriched = raw.map((a) => ({
+    ...a,
+    user: userMap[a.user_id] ?? null,
+  })) as AnnouncementPreview[];
+
   return (
     <AnnouncementsBrowser
-      announcements={(data ?? []) as AnnouncementPreview[]}
+      announcements={enriched}
       initialTab={normalizeSearchParam(resolvedSearchParams.type) === "need" ? "need" : normalizeSearchParam(resolvedSearchParams.type) === "offer" ? "offer" : "all"}
       initialWilaya={normalizeSearchParam(resolvedSearchParams.wilaya) ?? ""}
     />

@@ -18,6 +18,7 @@ type FormState = {
   flavor: string;
   quantity: string;
   expiryDate: string;
+  date: string;
   wilaya: string;
   commune: string;
   description: string;
@@ -107,6 +108,7 @@ export function PublishAnnouncementForm({ initialIntent = "offer", initialUser }
     flavor: flavorOptions[0],
     quantity: "",
     expiryDate: "",
+    date: "",
     wilaya: "16 - Alger",
     commune: "",
     description: "",
@@ -183,7 +185,7 @@ export function PublishAnnouncementForm({ initialIntent = "offer", initialUser }
         quantity: formState.quantity ? Number(formState.quantity) : null,
         wilaya: formState.wilaya,
         daira: formState.commune,
-        travel_date: formState.intent === "offer" && formState.expiryDate ? formState.expiryDate : null,
+        travel_date: formState.date || null,
         message: [
           formState.description,
           `Produit: ${formState.productName}`,
@@ -286,7 +288,10 @@ export function PublishAnnouncementForm({ initialIntent = "offer", initialUser }
         </label>
 
         <label className="space-y-2">
-          <span className="block text-sm font-semibold text-on-surface-variant">Date d&apos;expiration</span>
+          <span className="block text-sm font-semibold text-on-surface-variant">
+            <span className="material-symbols-outlined mr-1 align-middle text-[18px] text-outline">calendar_today</span>
+            Date d&apos;expiration du produit
+          </span>
           <input
             className="h-12 w-full rounded-lg border border-outline-variant bg-surface px-4"
             type="date"
@@ -294,6 +299,34 @@ export function PublishAnnouncementForm({ initialIntent = "offer", initialUser }
             onChange={(event) => updateField("expiryDate", event.target.value)}
           />
         </label>
+
+        {formState.intent === "offer" ? (
+          <label className="space-y-2">
+            <span className="block text-sm font-semibold text-on-surface-variant">
+              <span className="material-symbols-outlined mr-1 align-middle text-[18px] text-secondary">flight_takeoff</span>
+              Date du voyage
+            </span>
+            <input
+              className="h-12 w-full rounded-lg border border-outline-variant bg-surface px-4"
+              type="date"
+              value={formState.date}
+              onChange={(event) => updateField("date", event.target.value)}
+            />
+          </label>
+        ) : (
+          <label className="space-y-2">
+            <span className="block text-sm font-semibold text-on-surface-variant">
+              <span className="material-symbols-outlined mr-1 align-middle text-[18px] text-primary">calendar_month</span>
+              Date limite de besoin
+            </span>
+            <input
+              className="h-12 w-full rounded-lg border border-outline-variant bg-surface px-4"
+              type="date"
+              value={formState.date}
+              onChange={(event) => updateField("date", event.target.value)}
+            />
+          </label>
+        )}
 
         <label className="space-y-2">
           <span className="block text-sm font-semibold text-on-surface-variant">Wilaya (Algérie)</span>

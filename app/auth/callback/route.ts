@@ -15,10 +15,25 @@ export async function GET(request: NextRequest) {
 
   const cookieStore = await cookies();
   const supabase = createClient(cookieStore);
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
+  const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
   if (error) {
     redirectUrl.searchParams.set("error", "oauth_exchange_failed");
+    return NextResponse.redirect(redirectUrl);
+  }
+
+  const user = data.user;
+
+  if (user) {
+    await supabase.from("users").upsert(
+      {
+        id: user.id,
+        name: user.user_metadata?.full_name ?? user.email?.split("@")[0] ?? "Anonyme",
+        email: user.email,
+        avatar_url: user.user_metadata?.avatar_url,
+      },
+      { onConflict: "id" },
+    );
   }
 
   return NextResponse.redirect(redirectUrl);

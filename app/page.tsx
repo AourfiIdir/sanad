@@ -7,6 +7,7 @@ import { LandingAnnouncementSearch } from "@/components/landing-announcement-sea
 import Link from "next/link";
 import { createClient } from "@/utils/supabase/server";
 
+
 const features = [
   { icon: "healing", label: "Nutrition Vitale" },
   { icon: "groups", label: "Entraide Citoyenne" },
@@ -126,12 +127,11 @@ function AnnouncementEmptyState() {
 async function AnnouncementsPreviewSection() {
   const cookieStore = await cookies();
   const supabase = createClient(cookieStore);
-  const { data, error } = await supabase
+  const { data: raw, error } = await supabase
     .from('announcements')
     .select(`
       *,
-      product:products(id, name, photo_path, category),
-      user:users(id, name, city)
+      product:products(id, name, photo_path, category)
     `)
     .order('created_at', { ascending: false })
     .limit(6);
@@ -140,7 +140,24 @@ async function AnnouncementsPreviewSection() {
     console.error("Failed to load announcements preview:", error);
   }
 
-  const announcements = (data ?? []) as AnnouncementPreview[];
+  const rows = (raw ?? []) as (Omit<AnnouncementPreview, "user"> & { user_id: string })[];
+  const userIds = [...new Set(rows.map((a) => a.user_id).filter(Boolean))];
+  const userMap: Record<string, { id: string; name: string; city: string | null }> = {};
+
+  if (userIds.length > 0) {
+    const { data: users } = await supabase
+      .from("user_public_profile")
+      .select("id, name, city")
+      .in("id", userIds);
+    for (const u of users ?? []) {
+      userMap[u.id] = u;
+    }
+  }
+
+  const announcements = rows.map((a) => ({
+    ...a,
+    user: userMap[a.user_id] ?? null,
+  })) as AnnouncementPreview[];
 
   return (
     <section id="assistance" className="py-16 md:py-20">
@@ -159,56 +176,40 @@ async function AnnouncementsPreviewSection() {
         </div>
 
         {announcements.length ? (
-          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             {announcements.map((announcement) => {
               const badge = getAnnouncementBadge(announcement);
               const authorName = announcement.user?.name ?? "Anonyme";
-              const destination = announcement.daira ?? announcement.user?.city ?? "À préciser";
 
               return (
-                <article key={announcement.id} className="overflow-hidden rounded-[1rem] border border-outline-variant/30 bg-surface-container-lowest shadow-[0_1px_0_rgba(15,82,186,0.03)] transition hover:shadow-[0_14px_30px_rgba(15,82,186,0.1)]">
-                  <div className="flex items-start justify-between border-b border-outline-variant/20 bg-surface-container-low/50 p-5">
-                    <div>
-                      <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${badge.className}`}>
+                <article key={announcement.id} className="group overflow-hidden rounded-xl border border-outline-variant/30 bg-surface-container-lowest transition hover:shadow-md">
+                  <Link href={`/announcements/${announcement.id}`} className="block p-5">
+                    <div className="mb-3 flex items-start justify-between gap-3">
+                      <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${badge.className}`}>
+                        <span className="material-symbols-outlined text-[14px]">{badge.icon}</span>
                         {badge.label}
                       </span>
-                      <h3 className="mt-3 text-lg font-bold text-on-surface">
-                        {announcement.product?.name ?? "Annonce sans produit"}
-                      </h3>
-                    </div>
-                    <span className="material-symbols-outlined text-primary">{badge.icon}</span>
-                  </div>
-
-                  <div className="space-y-4 p-5">
-                    <div className="flex items-center gap-3">
-                      <div className="flex flex-col items-center gap-1">
-                        <span className="h-2 w-2 rounded-full bg-primary" />
-                        <span className="h-4 border-l border-dashed border-primary" />
-                        <span className="h-2 w-2 rounded-full border-2 border-primary" />
-                      </div>
-                      <div className="flex flex-col text-sm">
-                        <span className="font-bold text-on-surface">{announcement.wilaya ?? "Wilaya à préciser"}</span>
-                        <span className="text-on-surface-variant">{destination}</span>
-                      </div>
+                      <span className="shrink-0 text-xs text-on-surface-variant">{formatTravelDate(announcement.travel_date)}</span>
                     </div>
 
-                    <div className="flex items-center justify-between border-t border-outline-variant/10 pt-4">
-                      <div className="flex items-center gap-2 text-sm text-on-surface-variant">
-                        <span className="material-symbols-outlined text-[18px]">calendar_today</span>
-                        {formatTravelDate(announcement.travel_date)}
-                      </div>
-                      <div className="text-right">
-                        <p className="text-xs text-on-surface-variant">Publié par</p>
-                        <p className="text-sm font-semibold text-primary">{authorName}</p>
-                      </div>
-                    </div>
-                  </div>
+                    <h3 className="text-lg font-bold text-on-surface">
+                      {announcement.product?.name ?? "Annonce sans produit"}
+                    </h3>
 
-                  <div className="p-5 pt-0">
-                    <button className="w-full rounded-lg bg-primary py-3 text-sm font-semibold text-on-primary transition hover:opacity-90 active:scale-[0.99]">
-                      Voir l&apos;annonce
-                    </button>
-                  </div>
+                    <div className="mt-3 flex items-center gap-1.5 text-sm text-on-surface-variant">
+                      <span className="material-symbols-outlined text-[16px]">location_on</span>
+                      {announcement.wilaya ?? "Wilaya à préciser"}
+                    </div>
+
+                    <div className="mt-4 flex items-center justify-between border-t border-outline-variant/10 pt-3">
+                      <div className="flex items-center gap-2 text-sm">
+                        <span className="font-medium text-on-surface">{authorName}</span>
+                      </div>
+                      <span className="text-sm font-semibold text-primary group-hover:underline">
+                        Voir l&apos;annonce →
+                      </span>
+                    </div>
+                  </Link>
                 </article>
               );
             })}
@@ -269,6 +270,11 @@ export default async function Home() {
             <a className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="#aide">
               Aide
             </a>
+            {user && (
+              <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/messages">
+                Messages
+              </Link>
+            )}
           </nav>
 
           <div className="flex items-center gap-2">
