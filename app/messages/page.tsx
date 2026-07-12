@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { createClient } from "@/utils/supabase/server";
 import { listConversations } from "@/lib/conversations";
+import { MobileNav } from "@/components/mobile-nav";
 
 function formatRelativeTime(value: string) {
   const date = new Date(value);
@@ -38,7 +39,7 @@ export default async function MessagesPage() {
 
   if (!user) {
     return (
-      <main className="bg-background text-on-background">
+      <main className="bg-background text-on-background pb-20 md:pb-0">
         <header className="sticky top-0 z-50 border-b border-outline-variant/30 bg-surface/95 shadow-sm">
           <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-4 md:h-20 md:px-6 xl:px-8">
             <Link className="text-xl font-semibold tracking-tight text-primary md:text-2xl" href="/">
@@ -52,8 +53,8 @@ export default async function MessagesPage() {
                 Dons
               </Link>
             </nav>
-            <Link className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary transition hover:opacity-90" href="/">
-              Retour à l&apos;accueil
+            <Link className="hidden rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary transition hover:opacity-90 md:inline-flex" href="/">
+              Retour
             </Link>
           </div>
         </header>
@@ -64,6 +65,7 @@ export default async function MessagesPage() {
             Retour à l&apos;accueil
           </Link>
         </div>
+        <MobileNav user={null} />
       </main>
     );
   }
@@ -78,7 +80,7 @@ export default async function MessagesPage() {
   }
 
   return (
-    <main className="bg-background text-on-background">
+    <main className="bg-background text-on-background pb-20 md:pb-0">
       <header className="sticky top-0 z-50 border-b border-outline-variant/30 bg-surface/95 shadow-sm">
         <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-4 md:h-20 md:px-6 xl:px-8">
           <Link className="text-xl font-semibold tracking-tight text-primary md:text-2xl" href="/">
@@ -96,7 +98,7 @@ export default async function MessagesPage() {
             </Link>
           </nav>
           <div className="flex items-center gap-2">
-            <Link className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary transition hover:opacity-90" href="/publish">
+            <Link className="hidden rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary transition hover:opacity-90 md:inline-flex" href="/publish">
               Publier
             </Link>
           </div>
@@ -120,11 +122,9 @@ export default async function MessagesPage() {
               const announcementLabel =
                 conv.announcement.type === "need" ? "Demande" : "Offre";
               const previewText =
-                conv.last_message_type === "phone_share"
-                  ? "📞 Numéro de téléphone partagé"
-                  : conv.last_message_content
-                    ? truncate(conv.last_message_content, 80)
-                    : null;
+                conv.last_message_preview
+                  ? truncate(conv.last_message_preview, 80)
+                  : null;
 
               return (
                 <Link
@@ -179,6 +179,7 @@ export default async function MessagesPage() {
           </div>
         )}
       </div>
+      <MobileNav user={user} />
     </main>
   );
 }

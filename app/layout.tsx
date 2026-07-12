@@ -25,7 +25,7 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${ibmPlexSans.variable} h-full scroll-smooth antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-background text-on-background">
+      <body suppressHydrationWarning className="min-h-full flex flex-col bg-background text-on-background">
         {children}
       </body>
     </html>

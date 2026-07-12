@@ -2,11 +2,15 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import type { User } from "@supabase/supabase-js";
+import { MobileNav } from "@/components/mobile-nav";
 
 export type AnnouncementPreview = {
   id: string;
   type: "offer" | "need";
   quantity: number | string | null;
+  remaining_quantity: number | null;
+  status: string;
   wilaya: string | null;
   daira: string | null;
   travel_date: string | null;
@@ -20,7 +24,7 @@ export type AnnouncementPreview = {
   } | null;
   user: {
     id: string;
-    name: string;
+    name: string | null;
     city: string | null;
   } | null;
 };
@@ -29,6 +33,7 @@ type AnnouncementsBrowserProps = {
   announcements: AnnouncementPreview[];
   initialTab?: TabValue;
   initialWilaya?: string;
+  user?: User | null;
 };
 
 type TabValue = "all" | "need" | "offer";
@@ -145,7 +150,7 @@ function matchesFlavorFilters(announcement: AnnouncementPreview, selectedFlavors
   return selectedFlavors.some((filter) => haystack.includes(filter.toLowerCase()));
 }
 
-export function AnnouncementsBrowser({ announcements, initialTab = "all", initialWilaya = "" }: AnnouncementsBrowserProps) {
+export function AnnouncementsBrowser({ announcements, initialTab = "all", initialWilaya = "", user = null }: AnnouncementsBrowserProps) {
   const [tab, setTab] = useState<TabValue>(initialTab);
   const [searchTerm, setSearchTerm] = useState("");
   const [wilaya, setWilaya] = useState(initialWilaya);
@@ -153,6 +158,7 @@ export function AnnouncementsBrowser({ announcements, initialTab = "all", initia
   const [productTypes, setProductTypes] = useState<string[]>([]);
   const [flavors, setFlavors] = useState<string[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(announcements[0]?.id ?? null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const wilayaOptions = useMemo(
     () =>
@@ -227,7 +233,7 @@ export function AnnouncementsBrowser({ announcements, initialTab = "all", initia
   };
 
   return (
-    <main className="bg-background text-on-background">
+    <main className="bg-background text-on-background pb-20 md:pb-0">
       <header className="sticky top-0 z-50 border-b border-outline-variant/30 bg-surface/95 shadow-[0_1px_0_rgba(15,82,186,0.04)] backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-4 md:h-20 md:px-6 xl:px-8">
           <div className="flex items-center gap-3">
@@ -261,17 +267,30 @@ export function AnnouncementsBrowser({ announcements, initialTab = "all", initia
             <button className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary transition hover:opacity-90 active:scale-[0.98]">
               Publier
             </button>
-            <div className="md:hidden">
-              <span className="material-symbols-outlined text-on-surface-variant">menu</span>
-            </div>
           </div>
         </div>
       </header>
 
       <main className="mx-auto flex max-w-[1280px] flex-col gap-6 px-4 py-6 md:px-6 xl:flex-row xl:px-8 xl:py-8">
         <aside className="w-full flex-shrink-0 xl:w-72">
+          <div className="xl:hidden mb-3">
+            <button
+              type="button"
+              onClick={() => setFiltersOpen(!filtersOpen)}
+              className="flex w-full items-center justify-between rounded-xl border border-outline-variant/30 bg-surface-container-lowest px-4 py-3 text-sm font-semibold text-primary shadow-sm"
+            >
+              <span className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-[18px]">filter_list</span>
+                Filtres
+              </span>
+              <span className={`material-symbols-outlined text-[18px] transition-transform ${filtersOpen ? "rotate-180" : ""}`}>
+                expand_more
+              </span>
+            </button>
+          </div>
+          <div className={`${filtersOpen ? "block" : "hidden"} xl:block`}>
           <div className="sticky top-24 rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-5 shadow-sm">
-            <div className="mb-5 flex items-center justify-between">
+            <div className="mb-5 hidden items-center justify-between xl:flex">
               <h2 className="text-xl font-semibold text-primary">Filtres</h2>
               <span className="material-symbols-outlined text-outline">filter_list</span>
             </div>
@@ -284,7 +303,7 @@ export function AnnouncementsBrowser({ announcements, initialTab = "all", initia
                   onChange={(event) => setSearchTerm(event.target.value)}
                   type="text"
                   placeholder="Annonce, produit, auteur..."
-                  className="w-full rounded-lg border border-outline-variant bg-surface-container-low p-2.5 text-sm outline-none placeholder:text-outline/50 focus:border-primary"
+                  className="h-11 w-full rounded-lg border border-outline-variant bg-surface-container-low px-3 text-sm outline-none placeholder:text-outline/50 focus:border-primary"
                 />
               </div>
 
@@ -293,7 +312,7 @@ export function AnnouncementsBrowser({ announcements, initialTab = "all", initia
                 <select
                   value={wilaya}
                   onChange={(event) => setWilaya(event.target.value)}
-                  className="w-full rounded-lg border border-outline-variant bg-surface-container-low p-2.5 text-sm outline-none focus:border-primary"
+                  className="h-11 w-full rounded-lg border border-outline-variant bg-surface-container-low px-3 text-sm outline-none focus:border-primary"
                 >
                   <option value="">Toutes les Wilayas</option>
                   {wilayaOptions.map((option) => (
@@ -311,19 +330,19 @@ export function AnnouncementsBrowser({ announcements, initialTab = "all", initia
                   onChange={(event) => setCommune(event.target.value)}
                   type="text"
                   placeholder="Ex: Hydra, Amizour..."
-                  className="w-full rounded-lg border border-outline-variant bg-surface-container-low p-2.5 text-sm outline-none placeholder:text-outline/50 focus:border-primary"
+                  className="h-11 w-full rounded-lg border border-outline-variant bg-surface-container-low px-3 text-sm outline-none placeholder:text-outline/50 focus:border-primary"
                 />
               </div>
 
               <div>
                 <label className="mb-1 block text-sm font-semibold text-on-surface-variant">Type de Fortimel</label>
-                <div className="mt-2 space-y-2">
+                <div className="mt-2 space-y-1">
                   {productTypeFilters.map((filter) => (
-                    <label key={filter} className="group flex cursor-pointer items-center gap-2">
+                    <label key={filter} className="group flex cursor-pointer items-center gap-2 py-1.5">
                       <input
                         checked={productTypes.includes(filter)}
                         onChange={() => setProductTypes((current) => toggleItem(current, filter))}
-                        className="rounded border-outline-variant text-primary focus:ring-primary"
+                        className="h-4 w-4 rounded border-outline-variant text-primary focus:ring-primary"
                         type="checkbox"
                       />
                       <span className="text-sm group-hover:text-primary">{filter}</span>
@@ -334,13 +353,13 @@ export function AnnouncementsBrowser({ announcements, initialTab = "all", initia
 
               <div>
                 <label className="mb-1 block text-sm font-semibold text-on-surface-variant">Saveurs</label>
-                <div className="mt-2 grid grid-cols-2 gap-2">
+                <div className="mt-2 grid grid-cols-2 gap-1">
                   {flavorFilters.map((filter) => (
-                    <label key={filter} className="group flex cursor-pointer items-center gap-2">
+                    <label key={filter} className="group flex cursor-pointer items-center gap-2 py-1.5">
                       <input
                         checked={flavors.includes(filter)}
                         onChange={() => setFlavors((current) => toggleItem(current, filter))}
-                        className="rounded border-outline-variant text-primary focus:ring-primary"
+                        className="h-4 w-4 rounded border-outline-variant text-primary focus:ring-primary"
                         type="checkbox"
                       />
                       <span className="text-sm group-hover:text-primary">{filter}</span>
@@ -365,6 +384,7 @@ export function AnnouncementsBrowser({ announcements, initialTab = "all", initia
               </button>
             </div>
           </div>
+          </div>
         </aside>
 
         <section className="min-w-0 flex-1">
@@ -374,11 +394,11 @@ export function AnnouncementsBrowser({ announcements, initialTab = "all", initia
               <p className="mt-1 text-base text-on-surface-variant md:text-lg">Entraide communautaire pour les compléments nutritionnels.</p>
             </div>
 
-            <div className="flex rounded-full border border-outline-variant/30 bg-surface-container-low p-1">
+            <div className="flex overflow-x-auto rounded-full border border-outline-variant/30 bg-surface-container-low p-1 scrollbar-hide">
               {[
                 { value: "all", label: "Tous" },
-                { value: "need", label: "Demandes de Fortimel" },
-                { value: "offer", label: "Offres de transport" },
+                { value: "need", label: "Demandes" },
+                { value: "offer", label: "Offres" },
               ].map((item) => {
                 const active = tab === item.value;
 
@@ -387,7 +407,7 @@ export function AnnouncementsBrowser({ announcements, initialTab = "all", initia
                     key={item.value}
                     type="button"
                     onClick={() => setTab(item.value as TabValue)}
-                    className={`rounded-full px-4 py-1.5 text-sm font-semibold transition ${
+                    className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
                       active ? "bg-white text-primary shadow-sm" : "text-on-surface-variant hover:text-primary"
                     }`}
                   >
@@ -414,7 +434,10 @@ export function AnnouncementsBrowser({ announcements, initialTab = "all", initia
                         {selectedAnnouncement.product?.name ?? "Produit non précisé"}
                       </span>
                       <span className="inline-flex rounded-full bg-surface-container-high px-3 py-1 text-xs font-semibold text-on-surface-variant">
-                        {selectedAnnouncement.quantity ?? "Quantité non précisée"}
+                        {selectedAnnouncement.remaining_quantity != null && selectedAnnouncement.quantity != null
+                          ? `${selectedAnnouncement.remaining_quantity} / ${selectedAnnouncement.quantity} disponible${selectedAnnouncement.remaining_quantity > 1 ? "s" : ""}`
+                          : (selectedAnnouncement.quantity ?? "Quantité non précisée")
+                        }
                       </span>
                     </div>
                     <h2 className="mt-3 text-2xl font-bold text-on-surface">
@@ -485,6 +508,20 @@ export function AnnouncementsBrowser({ announcements, initialTab = "all", initia
                       <h3 className="text-lg font-bold text-on-surface">
                         {announcement.product?.name ?? (announcement.type === "need" ? "Besoin Fortimel" : "Offre de transport")}
                       </h3>
+
+                      {announcement.remaining_quantity != null && announcement.quantity != null && (
+                        <div className="mt-1.5 flex items-center gap-1 text-sm">
+                          <span className={`material-symbols-outlined text-[16px] ${announcement.remaining_quantity === 0 ? "text-error" : "text-primary"}`}>
+                            {announcement.remaining_quantity === 0 ? "inventory_2" : "inventory"}
+                          </span>
+                          <span className={announcement.remaining_quantity === 0 ? "font-semibold text-error" : "text-on-surface-variant"}>
+                            {announcement.remaining_quantity === 0
+                              ? "Entièrement réservé"
+                              : `${announcement.remaining_quantity} / ${announcement.quantity} disponible${announcement.remaining_quantity > 1 ? "s" : ""}`
+                            }
+                          </span>
+                        </div>
+                      )}
 
                       <div className="mt-2 flex items-center gap-1.5 text-sm text-on-surface-variant">
                         <span className="material-symbols-outlined text-[16px]">location_on</span>
@@ -573,7 +610,15 @@ export function AnnouncementsBrowser({ announcements, initialTab = "all", initia
                   </div>
                   <div className="rounded-xl border border-outline-variant/20 bg-surface-container-low px-4 py-3">
                     <p className="text-xs uppercase tracking-[0.14em] text-on-surface-variant">Quantité</p>
-                    <p className="mt-1 font-semibold text-on-surface">{selectedAnnouncement.quantity ?? "Non précisée"}</p>
+                    <p className={`mt-1 font-semibold ${selectedAnnouncement.remaining_quantity != null && selectedAnnouncement.remaining_quantity === 0 ? "text-error" : "text-on-surface"}`}>
+                      {selectedAnnouncement.remaining_quantity != null && selectedAnnouncement.quantity != null
+                        ? `${selectedAnnouncement.remaining_quantity} / ${selectedAnnouncement.quantity}`
+                        : (selectedAnnouncement.quantity ?? "Non précisée")
+                      }
+                      {selectedAnnouncement.remaining_quantity != null && selectedAnnouncement.remaining_quantity === 0 && (
+                        <span className="ml-2 text-xs font-semibold uppercase">Réservé</span>
+                      )}
+                    </p>
                   </div>
                 </div>
 
@@ -631,6 +676,7 @@ export function AnnouncementsBrowser({ announcements, initialTab = "all", initia
           </div>
         </div>
       </footer>
+      <MobileNav user={user} />
     </main>
   );
 }

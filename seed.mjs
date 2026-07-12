@@ -108,10 +108,10 @@ async function seed() {
 
   // 4. CONVERSATIONS
   const conversations = await insert("conversations", [
-    { announcement_id: announcements[0].id, patient_id: users[0].id, volunteer_id: users[1].id },
-    { announcement_id: announcements[2].id, patient_id: users[2].id, volunteer_id: users[3].id },
-    { announcement_id: announcements[4].id, patient_id: users[4].id, volunteer_id: users[5].id },
-    { announcement_id: announcements[6].id, patient_id: users[6].id, volunteer_id: users[7].id },
+    { announcement_id: announcements[0].id, owner_id: users[1].id, client_id: users[0].id },
+    { announcement_id: announcements[2].id, owner_id: users[3].id, client_id: users[2].id },
+    { announcement_id: announcements[4].id, owner_id: users[5].id, client_id: users[4].id },
+    { announcement_id: announcements[6].id, owner_id: users[7].id, client_id: users[6].id },
   ]);
 
   // 5. MESSAGES
@@ -129,10 +129,10 @@ async function seed() {
 
   // 6. RESERVATIONS
   await insert("reservations", [
-    { conversation_id: conversations[0].id, quantity: 2, status: "accepted",  confirmed_at: new Date().toISOString() },
-    { conversation_id: conversations[1].id, quantity: 2, status: "pending",   confirmed_at: null },
-    { conversation_id: conversations[2].id, quantity: 1, status: "completed", confirmed_at: new Date().toISOString() },
-    { conversation_id: conversations[3].id, quantity: 3, status: "pending",   confirmed_at: null },
+    { conversation_id: conversations[0].id, client_id: users[0].id, quantity: 2, status: "accepted",  confirmed_at: new Date().toISOString() },
+    { conversation_id: conversations[1].id, client_id: users[2].id, quantity: 2, status: "pending",   confirmed_at: null },
+    { conversation_id: conversations[2].id, client_id: users[4].id, quantity: 1, status: "completed", confirmed_at: new Date().toISOString() },
+    { conversation_id: conversations[3].id, client_id: users[6].id, quantity: 3, status: "pending",   confirmed_at: null },
   ]);
 
   // 7. REVIEWS

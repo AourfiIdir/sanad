@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
+import { MobileNav } from "@/components/mobile-nav";
 import Chat from "@/components/chat";
 
 export default async function MessagesThreadPage({ params }: { params: Promise<{ convId: string }> }) {
@@ -19,7 +20,7 @@ export default async function MessagesThreadPage({ params }: { params: Promise<{
 
   const { data: conv, error: convErr } = await supabase
     .from("conversations")
-    .select("*, announcement:announcements(type, message, product:products(name))")
+    .select("*, announcement:announcements(type, message, quantity, remaining_quantity, status, product:products(name))")
     .eq("id", convId)
     .maybeSingle();
 
@@ -27,11 +28,12 @@ export default async function MessagesThreadPage({ params }: { params: Promise<{
     notFound();
   }
 
-  if (conv.patient_id !== user.id && conv.volunteer_id !== user.id) {
+  if (conv.owner_id !== user.id && conv.client_id !== user.id) {
     notFound();
   }
 
-  const otherUserId = conv.patient_id === user.id ? conv.volunteer_id : conv.patient_id;
+  const otherUserId = conv.owner_id === user.id ? conv.client_id : conv.owner_id;
+  const isOwner = conv.owner_id === user.id;
 
   const { data: otherUser } = await supabase
     .from("user_public_profile")
@@ -45,11 +47,23 @@ export default async function MessagesThreadPage({ params }: { params: Promise<{
   const announcement = conv.announcement as {
     type: string;
     message: string | null;
+    quantity: number | null;
+    remaining_quantity: number | null;
+    status: string | null;
     product: { name: string } | null;
   };
 
+  // Fetch reservation for this conversation
+  const { data: reservation } = await supabase
+    .from("reservations")
+    .select("id, quantity, status")
+    .eq("conversation_id", convId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
   return (
-    <main className="bg-background text-on-background">
+    <main className="bg-background text-on-background pb-20 md:pb-0">
       <header className="sticky top-0 z-50 border-b border-outline-variant/30 bg-surface/95 shadow-sm">
         <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-4 md:h-20 md:px-6 xl:px-8">
           <Link className="text-xl font-semibold tracking-tight text-primary md:text-2xl" href="/">
@@ -67,7 +81,7 @@ export default async function MessagesThreadPage({ params }: { params: Promise<{
             </Link>
           </nav>
           <div className="flex items-center gap-2">
-            <Link className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary transition hover:opacity-90" href="/publish">
+            <Link className="hidden rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary transition hover:opacity-90 md:inline-flex" href="/publish">
               Publier
             </Link>
           </div>
@@ -108,10 +122,25 @@ export default async function MessagesThreadPage({ params }: { params: Promise<{
                   {announcement.message}
                 </p>
               )}
+              {announcement.remaining_quantity != null && announcement.quantity != null && (
+                <p className="mt-1 text-xs text-on-surface-variant">
+                  Stock : {announcement.remaining_quantity} / {announcement.quantity} disponible{(announcement.remaining_quantity ?? 0) > 1 ? "s" : ""}
+                </p>
+              )}
             </div>
           </div>
 
-          <Chat conversationId={convId} currentUserId={user.id} otherUserName={otherName} />
+          <Chat
+            conversationId={convId}
+            currentUserId={user.id}
+            otherUserName={otherName}
+            announcementType={announcement.type as "offer" | "need"}
+            totalQuantity={announcement.quantity}
+            remainingQuantity={announcement.remaining_quantity}
+            announcementStatus={announcement.status}
+            isOwner={isOwner}
+            existingReservation={reservation}
+          />
         </div>
       </div>
 
@@ -131,6 +160,7 @@ export default async function MessagesThreadPage({ params }: { params: Promise<{
           </div>
         </div>
       </footer>
+      <MobileNav user={user} />
     </main>
   );
 }

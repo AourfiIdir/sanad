@@ -16,6 +16,16 @@ export function AuthPanel({ initialUser, variant = "card", className }: AuthPane
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
+  const getRedirectTo = () => {
+    const configuredOrigin = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+
+    if (configuredOrigin) {
+      return `${configuredOrigin.replace(/\/$/, "")}/auth/callback`;
+    }
+
+    return `${window.location.origin}/auth/callback`;
+  };
+
   useEffect(() => {
     let active = true;
 
@@ -49,16 +59,22 @@ export function AuthPanel({ initialUser, variant = "card", className }: AuthPane
   const signInWithGoogle = async () => {
     setError(null);
 
-    const redirectTo = `${window.location.origin}/auth/callback`;
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo,
-      },
-    });
+    const redirectTo = getRedirectTo();
 
-    if (error) {
-      setError(error.message);
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo,
+        },
+      });
+
+      if (error) {
+        setError(`${error.message} (callback: ${redirectTo})`);
+      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Échec de la connexion Google.";
+      setError(`${message} (callback: ${redirectTo})`);
     }
   };
 
@@ -98,34 +114,34 @@ export function AuthPanel({ initialUser, variant = "card", className }: AuthPane
   }
 
   return (
-    <div className={`w-full max-w-md rounded-[1.5rem] border border-slate-200 bg-white p-6 shadow-[0_20px_60px_rgba(15,23,42,0.08)] sm:p-8 ${className ?? ""}`}>
+    <div className={`w-full max-w-md rounded-[1.5rem] border border-outline-variant/30 bg-surface-container-lowest p-6 shadow-[0_10px_24px_rgba(15,82,186,0.05)] sm:p-8 ${className ?? ""}`}>
       <div className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">
-          Authentication
+        <p className="text-xs font-semibold uppercase tracking-[0.24em] text-on-surface-variant">
+          Authentification
         </p>
-        <h2 className="text-2xl font-semibold tracking-tight text-slate-950">
-          {user ? "You are signed in" : "Sign in to continue"}
+        <h2 className="text-2xl font-semibold tracking-tight text-on-surface">
+          {user ? "Vous êtes connecté" : "Connectez-vous pour continuer"}
         </h2>
-        <p className="text-sm leading-6 text-slate-600">
+        <p className="text-sm leading-6 text-on-surface-variant">
           {user
-            ? "The session was restored from Supabase and is ready for server-side reads."
-            : "Connect Google sign-in in the Supabase dashboard, then use this button to start the OAuth flow."}
+            ? "Votre session est active et prête pour une utilisation."
+            : "Connectez votre compte Google pour accéder à toutes les fonctionnalités."}
         </p>
       </div>
 
-      <div className="mt-6 rounded-2xl bg-slate-50 p-4 text-sm text-slate-700">
+      <div className="mt-6 rounded-2xl bg-surface-container-low p-4 text-sm text-on-surface">
         {user ? (
           <div className="space-y-2">
-            <p className="font-medium text-slate-950">{user.email ?? user.id}</p>
-            <p>Provider: {user.app_metadata.provider ?? "google"}</p>
+            <p className="font-medium text-on-surface">{user.email ?? user.id}</p>
+            <p>Fournisseur : {user.app_metadata.provider ?? "google"}</p>
           </div>
         ) : (
-          <p>No active session yet.</p>
+          <p>Aucune session active.</p>
         )}
       </div>
 
       {error ? (
-        <p className="mt-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <p className="mt-4 rounded-2xl border border-error-container bg-error-container px-4 py-3 text-sm text-on-error-container">
           {error}
         </p>
       ) : null}
@@ -138,7 +154,7 @@ export function AuthPanel({ initialUser, variant = "card", className }: AuthPane
             disabled={isPending}
             className="inline-flex h-12 items-center justify-center rounded-full bg-slate-950 px-5 text-sm font-medium text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Sign out
+            Se déconnecter
           </button>
         ) : (
           <button
@@ -147,11 +163,11 @@ export function AuthPanel({ initialUser, variant = "card", className }: AuthPane
             disabled={isPending}
             className="inline-flex h-12 items-center justify-center rounded-full bg-slate-950 px-5 text-sm font-medium text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Continue with Google
+            Continuer avec Google
           </button>
         )}
-        <p className="text-xs leading-5 text-slate-500">
-          Redirect URI used by the app: /auth/callback.
+        <p className="text-xs leading-5 text-on-surface-variant">
+          Redirection via : /auth/callback.
         </p>
       </div>
     </div>

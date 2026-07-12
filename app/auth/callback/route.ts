@@ -34,6 +34,18 @@ export async function GET(request: NextRequest) {
       },
       { onConflict: "id" },
     );
+
+    const { data: profile } = await supabase
+      .from("users")
+      .select("phone")
+      .eq("id", user.id)
+      .single();
+
+    if (!profile?.phone) {
+      const phoneUrl = new URL("/phone", request.url);
+      phoneUrl.searchParams.set("next", nextPath);
+      return NextResponse.redirect(phoneUrl);
+    }
   }
 
   return NextResponse.redirect(redirectUrl);

@@ -61,6 +61,8 @@ async function AnnouncementsPageContent({ searchParams }: AnnouncementsPageProps
   const supabase = createClient(cookieStore);
   const resolvedSearchParams = searchParams ? await searchParams : {};
 
+  const { data: { user } } = await supabase.auth.getUser();
+
   const { data: announcements, error } = await supabase
     .from('announcements')
     .select(`
@@ -73,7 +75,7 @@ async function AnnouncementsPageContent({ searchParams }: AnnouncementsPageProps
     console.error("Failed to load announcements page:", error);
   }
 
-  const raw = (announcements ?? []) as (Omit<AnnouncementPreview, "user"> & { user_id: string })[];
+  const raw = (announcements ?? []) as (Omit<AnnouncementPreview, "user"> & { user_id: string; remaining_quantity: number | null; status: string })[];
 
   // fetch users separately (avoids dependency on FK relationships for joins)
   const userIds = [...new Set(raw.map((a) => a.user_id).filter(Boolean))];
@@ -99,6 +101,7 @@ async function AnnouncementsPageContent({ searchParams }: AnnouncementsPageProps
       announcements={enriched}
       initialTab={normalizeSearchParam(resolvedSearchParams.type) === "need" ? "need" : normalizeSearchParam(resolvedSearchParams.type) === "offer" ? "offer" : "all"}
       initialWilaya={normalizeSearchParam(resolvedSearchParams.wilaya) ?? ""}
+      user={user}
     />
   );
 }

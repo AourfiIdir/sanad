@@ -1,7 +1,8 @@
 import { cookies } from "next/headers";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
+import { MobileNav } from "@/components/mobile-nav";
 import Chat from "@/components/chat";
 
 export default async function ConversationPage({ params }: { params: Promise<{ id: string; convId: string }> | { id: string; convId: string } }) {
@@ -12,28 +13,62 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
     const { data: { user } } = await supabase.auth.getUser();
 
     if (!user) {
-        notFound();
+        return (
+            <main className="bg-background text-on-background">
+                <div className="mx-auto flex min-h-screen max-w-[1280px] flex-col items-center justify-center px-4 text-center">
+                    <span className="material-symbols-outlined mb-4 text-5xl text-outline">lock</span>
+                    <p className="text-on-surface-variant">Vous devez être connecté pour accéder à cette conversation.</p>
+                    <Link className="mt-4 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-on-primary" href="/">
+                        Retour à l&apos;accueil
+                    </Link>
+                </div>
+            </main>
+        );
     }
 
     const { data: conv, error: convErr } = await supabase
         .from("conversations")
-        .select("*, announcement:announcements(type, message, product:products(name))")
+        .select("id, announcement_id, owner_id, client_id")
         .eq("id", convId)
         .maybeSingle();
 
     if (convErr || !conv) {
-        notFound();
+        return (
+            <main className="bg-background text-on-background">
+                <div className="mx-auto flex min-h-screen max-w-[1280px] flex-col items-center justify-center px-4 text-center">
+                    <span className="material-symbols-outlined mb-4 text-5xl text-outline">error</span>
+                    <p className="text-on-surface-variant">Impossible de charger cette conversation.</p>
+                    {convErr?.message && (
+                        <p className="mt-2 text-xs text-on-surface-variant/80">Détail: {convErr.message}</p>
+                    )}
+                    <Link className="mt-4 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-on-primary" href="/messages">
+                        Ouvrir mes messages
+                    </Link>
+                </div>
+            </main>
+        );
     }
 
-    if (conv.announcement_id !== id) {
-        notFound();
+    if (String(conv.announcement_id) !== String(id)) {
+        redirect(`/announcements/${conv.announcement_id}/${convId}`);
     }
 
-    if (conv.patient_id !== user.id && conv.volunteer_id !== user.id) {
-        notFound();
+    if (conv.owner_id !== user.id && conv.client_id !== user.id) {
+        return (
+            <main className="bg-background text-on-background">
+                <div className="mx-auto flex min-h-screen max-w-[1280px] flex-col items-center justify-center px-4 text-center">
+                    <span className="material-symbols-outlined mb-4 text-5xl text-outline">block</span>
+                    <p className="text-on-surface-variant">Vous n&apos;avez pas accès à cette conversation.</p>
+                    <Link className="mt-4 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-on-primary" href="/messages">
+                        Voir mes conversations
+                    </Link>
+                </div>
+            </main>
+        );
     }
 
-    const otherUserId = conv.patient_id === user.id ? conv.volunteer_id : conv.patient_id;
+    const otherUserId = conv.owner_id === user.id ? conv.client_id : conv.owner_id;
+    const isOwner = conv.owner_id === user.id;
 
     const { data: otherUser } = await supabase
         .from("user_public_profile")
@@ -43,14 +78,56 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
 
     const otherName = otherUser?.name ?? "Utilisateur";
 
-    const announcement = conv.announcement as {
+    const { data: announcementRow, error: announcementErr } = await supabase
+        .from("announcements")
+        .select("type, message, quantity, remaining_quantity, status, product:products(name)")
+        .eq("id", conv.announcement_id)
+        .maybeSingle();
+
+    if (announcementErr || !announcementRow) {
+        return (
+            <main className="bg-background text-on-background">
+                <div className="mx-auto flex min-h-screen max-w-[1280px] flex-col items-center justify-center px-4 text-center">
+                    <span className="material-symbols-outlined mb-4 text-5xl text-outline">error</span>
+                    <p className="text-on-surface-variant">Impossible de charger l&apos;annonce liée à cette conversation.</p>
+                    {announcementErr?.message && (
+                        <p className="mt-2 text-xs text-on-surface-variant/80">Détail: {announcementErr.message}</p>
+                    )}
+                    <Link className="mt-4 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-on-primary" href="/messages">
+                        Ouvrir mes messages
+                    </Link>
+                </div>
+            </main>
+        );
+    }
+
+    const normalizedProduct = Array.isArray(announcementRow.product)
+        ? (announcementRow.product[0] ?? null)
+        : (announcementRow.product ?? null);
+
+    const announcement = {
+        ...announcementRow,
+        product: normalizedProduct,
+    } as {
         type: string;
         message: string | null;
+        quantity: number | null;
+        remaining_quantity: number | null;
+        status: string | null;
         product: { name: string } | null;
     };
 
+    // Fetch reservation for this conversation
+    const { data: reservation } = await supabase
+        .from("reservations")
+        .select("id, quantity, status")
+        .eq("conversation_id", convId)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
     return (
-        <main className="bg-background text-on-background">
+        <main className="bg-background text-on-background pb-20 md:pb-0">
             <header className="sticky top-0 z-50 border-b border-outline-variant/30 bg-surface/95 shadow-sm">
                 <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-4 md:h-20 md:px-6 xl:px-8">
                     <Link className="text-xl font-semibold tracking-tight text-primary md:text-2xl" href="/">
@@ -68,7 +145,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
                         </Link>
                     </nav>
                     <div className="flex items-center gap-2">
-                        <Link className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary transition hover:opacity-90" href="/publish">
+                        <Link className="hidden rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary transition hover:opacity-90 md:inline-flex" href="/publish">
                             Publier
                         </Link>
                     </div>
@@ -94,9 +171,24 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
                             </span>
                         </div>
                         <h1 className="text-xl font-semibold text-primary">Conversation avec {otherName}</h1>
+                        {announcement.remaining_quantity != null && announcement.quantity != null && (
+                            <p className="mt-1 text-sm text-on-surface-variant">
+                                Stock : {announcement.remaining_quantity} / {announcement.quantity} disponible{(announcement.remaining_quantity ?? 0) > 1 ? "s" : ""}
+                            </p>
+                        )}
                     </div>
 
-                    <Chat conversationId={convId} currentUserId={user.id} otherUserName={otherName} />
+                    <Chat
+                        conversationId={convId}
+                        currentUserId={user.id}
+                        otherUserName={otherName}
+                        announcementType={announcement.type as "offer" | "need"}
+                        totalQuantity={announcement.quantity}
+                        remainingQuantity={announcement.remaining_quantity}
+                        announcementStatus={announcement.status}
+                        isOwner={isOwner}
+                        existingReservation={reservation}
+                    />
                 </div>
             </div>
 
@@ -116,6 +208,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
                     </div>
                 </div>
             </footer>
+            <MobileNav user={user} />
         </main>
     );
 }

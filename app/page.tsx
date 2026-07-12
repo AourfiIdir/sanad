@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { AuthPanel } from "@/components/auth-panel";
 import { LandingAnnouncementSearch } from "@/components/landing-announcement-search";
+import { MobileNav } from "@/components/mobile-nav";
 import Link from "next/link";
 import { createClient } from "@/utils/supabase/server";
 
@@ -18,6 +19,8 @@ type AnnouncementPreview = {
   id: string;
   type: "offer" | "need";
   quantity: number | string | null;
+  remaining_quantity: number | null;
+  status: string;
   wilaya: string | null;
   daira: string | null;
   travel_date: string | null;
@@ -133,6 +136,7 @@ async function AnnouncementsPreviewSection() {
       *,
       product:products(id, name, photo_path, category)
     `)
+    .eq('status', 'active')
     .order('created_at', { ascending: false })
     .limit(6);
 
@@ -140,7 +144,7 @@ async function AnnouncementsPreviewSection() {
     console.error("Failed to load announcements preview:", error);
   }
 
-  const rows = (raw ?? []) as (Omit<AnnouncementPreview, "user"> & { user_id: string })[];
+  const rows = (raw ?? []) as (Omit<AnnouncementPreview, "user"> & { user_id: string; remaining_quantity: number | null; status: string })[];
   const userIds = [...new Set(rows.map((a) => a.user_id).filter(Boolean))];
   const userMap: Record<string, { id: string; name: string; city: string | null }> = {};
 
@@ -169,8 +173,8 @@ async function AnnouncementsPreviewSection() {
               Un aperçu des dernières annonces publiées sur la plateforme.
             </p>
           </div>
-          <Link className="hidden items-center gap-2 text-sm font-semibold text-primary hover:underline md:flex" href="/announcements">
-            See More
+          <Link className="flex items-center gap-2 text-sm font-semibold text-primary hover:underline" href="/announcements">
+            Tout voir
             <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
           </Link>
         </div>
@@ -201,6 +205,20 @@ async function AnnouncementsPreviewSection() {
                       {announcement.wilaya ?? "Wilaya à préciser"}
                     </div>
 
+                    {announcement.remaining_quantity != null && announcement.quantity != null && (
+                      <div className="mt-2 flex items-center gap-1.5 text-sm">
+                        <span className={`material-symbols-outlined text-[16px] ${announcement.remaining_quantity === 0 ? "text-error" : "text-primary"}`}>
+                          {announcement.remaining_quantity === 0 ? "inventory_2" : "inventory"}
+                        </span>
+                        <span className={announcement.remaining_quantity === 0 ? "font-semibold text-error" : "text-on-surface-variant"}>
+                          {announcement.remaining_quantity === 0
+                            ? "Entièrement réservé"
+                            : `${announcement.remaining_quantity} / ${announcement.quantity} disponible${announcement.remaining_quantity > 1 ? "s" : ""}`
+                          }
+                        </span>
+                      </div>
+                    )}
+
                     <div className="mt-4 flex items-center justify-between border-t border-outline-variant/10 pt-3">
                       <div className="flex items-center gap-2 text-sm">
                         <span className="font-medium text-on-surface">{authorName}</span>
@@ -221,8 +239,8 @@ async function AnnouncementsPreviewSection() {
         )}
 
         <div className="mt-10 flex justify-center">
-          <Link className="inline-flex items-center justify-center rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-on-primary transition hover:opacity-90" href="/announcements">
-            See More
+          <Link className="inline-flex w-full items-center justify-center rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-on-primary transition hover:opacity-90 sm:w-auto" href="/announcements">
+            Tout voir
           </Link>
         </div>
       </div>
@@ -238,7 +256,7 @@ export default async function Home() {
   } = await supabase.auth.getUser();
 
   return (
-    <main className="bg-background text-on-background">
+    <main className="bg-background text-on-background pb-20 md:pb-0">
       <header className="sticky top-0 z-50 border-b border-outline-variant/30 bg-surface/95 shadow-[0_1px_0_rgba(15,82,186,0.04)] backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-4 md:h-20 md:px-6 xl:px-8">
           <div className="flex items-center gap-3">
@@ -297,7 +315,7 @@ export default async function Home() {
             <span className="mb-4 inline-flex rounded-full bg-secondary-container px-3 py-1 text-sm font-semibold text-on-secondary-container shadow-[0_10px_30px_rgba(15,82,186,0.05)]">
               Fortimel pour le Cancer - Solidarité Gratuite
             </span>
-            <h1 className="max-w-2xl text-[40px] font-bold leading-[1.06] tracking-[-0.03em] text-primary md:text-6xl">
+            <h1 className="max-w-2xl text-3xl font-bold leading-[1.06] tracking-[-0.03em] text-primary sm:text-[40px] md:text-6xl">
               Un geste d&apos;espoir,
               <br />
               <span className="text-secondary">une nutrition vitale.</span>
@@ -343,7 +361,7 @@ export default async function Home() {
               En Algérie, le Fortimel est essentiel pour les patients atteints de cancer mais reste souvent introuvable. Ce manque de nutrition spécifique fragilise les traitements et diminue les chances de guérison. L&apos;Escale Médicale est née pour briser cet isolement par la solidarité citoyenne.
             </p>
 
-            <div className="mt-10 grid gap-4 sm:grid-cols-3">
+            <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-3">
               {features.map((feature) => (
                 <div key={feature.label} className="rounded-[1rem] border border-white/20 bg-white/10 p-5 backdrop-blur-sm">
                   <span className="material-symbols-outlined mb-3 block text-4xl">{feature.icon}</span>
@@ -387,9 +405,9 @@ export default async function Home() {
                   Trajet souhaité
                 </li>
               </ul>
-              <button className="mt-7 w-full rounded-lg border-2 border-primary px-4 py-3 text-sm font-semibold text-primary transition hover:bg-primary hover:text-on-primary">
+              <Link className="mt-7 w-full rounded-lg border-2 border-primary px-4 py-3 text-sm font-semibold text-primary transition hover:bg-primary hover:text-on-primary" href="/publish">
                 Publier une demande
-              </button>
+              </Link>
             </div>
 
             <div className="group rounded-[1.5rem] border border-outline-variant/20 bg-surface-container-lowest p-6 shadow-[0_10px_24px_rgba(15,82,186,0.05)] transition-transform duration-300 hover:-translate-y-1 md:p-8">
@@ -414,9 +432,9 @@ export default async function Home() {
                   Impact direct et vital
                 </li>
               </ul>
-              <button className="mt-7 w-full rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-on-primary transition hover:opacity-90">
+              <Link className="mt-7 w-full rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-on-primary transition hover:opacity-90" href="/publish">
                 Proposer mon trajet
-              </button>
+              </Link>
             </div>
           </div>
         </div>
@@ -441,10 +459,10 @@ export default async function Home() {
                 Que vous soyez voyageur bénévole ou une famille cherchant du Fortimel, votre action compte. Ensemble, formons une chaîne de solidarité.
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <Link className="rounded-lg bg-surface-container-lowest px-6 py-3 text-sm font-semibold text-secondary transition hover:shadow-[0_10px_20px_rgba(15,82,186,0.18)]" href="/publish?intent=offer">
+                <Link className="rounded-lg bg-surface-container-lowest px-6 py-3 text-center text-sm font-semibold text-secondary transition hover:shadow-[0_10px_20px_rgba(15,82,186,0.18)]" href="/publish?intent=offer">
                   Proposer un trajet
                 </Link>
-                <Link className="rounded-lg border border-on-secondary/50 bg-transparent px-6 py-3 text-sm font-semibold text-on-secondary transition hover:bg-white/10" href="/publish?intent=need">
+                <Link className="rounded-lg border border-on-secondary/50 bg-transparent px-6 py-3 text-center text-sm font-semibold text-on-secondary transition hover:bg-white/10" href="/publish?intent=need">
                   Publier une demande
                 </Link>
               </div>
@@ -465,7 +483,7 @@ export default async function Home() {
       </section>
 
       <footer className="mt-auto border-t border-outline-variant/30 bg-surface-container-highest py-16">
-        <div className="mx-auto grid max-w-[1280px] gap-8 px-4 md:grid-cols-4 md:px-6 xl:px-8">
+        <div className="mx-auto grid max-w-[1280px] gap-8 px-4 grid-cols-2 md:grid-cols-4 md:px-6 xl:px-8">
           <div>
             <div className="mb-4 flex items-center gap-2">
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-on-primary">
@@ -514,26 +532,7 @@ export default async function Home() {
         </div>
       </footer>
 
-      <div className="fixed bottom-0 left-0 right-0 z-50 border-t border-outline-variant/30 bg-surface/95 px-4 py-2 backdrop-blur-md md:hidden">
-        <div className="grid grid-cols-4 text-center text-xs text-on-surface-variant">
-          <button className="flex flex-col items-center gap-1 font-semibold text-primary">
-            <span className="material-symbols-outlined text-[22px]">home</span>
-            Accueil
-          </button>
-          <button className="flex flex-col items-center gap-1">
-            <span className="material-symbols-outlined text-[22px]">favorite</span>
-            Mission
-          </button>
-          <Link className="flex flex-col items-center gap-1" href="/publish">
-            <span className="material-symbols-outlined text-[22px]">add_circle</span>
-            Publier
-          </Link>
-          <button className="flex flex-col items-center gap-1">
-            <span className="material-symbols-outlined text-[22px]">account_circle</span>
-            Compte
-          </button>
-        </div>
-      </div>
+      <MobileNav user={user} />
     </main>
   );
 }

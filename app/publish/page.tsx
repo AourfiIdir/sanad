@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { AuthPanel } from "@/components/auth-panel";
+import { MobileNav } from "@/components/mobile-nav";
 import { PublishAnnouncementForm } from "@/components/publish-announcement-form";
 import { createClient } from "@/utils/supabase/server";
 
@@ -27,10 +28,10 @@ async function PublishPageContent({ initialIntent }: { initialIntent: PublishInt
   } = await supabase.auth.getUser();
 
   return (
-    <main className="bg-surface text-on-surface selection:bg-secondary-container">
+    <main className="bg-surface text-on-surface selection:bg-secondary-container pb-20 md:pb-0">
       <header className="sticky top-0 z-50 bg-surface shadow-sm">
-        <div className="mx-auto flex h-20 max-w-[1280px] items-center justify-between px-4 md:px-6 xl:px-8">
-          <Link className="text-[32px] font-bold text-primary" href="/">
+        <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-4 md:h-20 md:px-6 xl:px-8">
+          <Link className="text-xl font-bold text-primary md:text-[32px]" href="/">
             L&apos;Escale Médicale
           </Link>
 
@@ -49,9 +50,9 @@ async function PublishPageContent({ initialIntent }: { initialIntent: PublishInt
             </Link>
           </nav>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 md:gap-4">
             <AuthPanel initialUser={user} variant="header" />
-            <Link className="rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-on-primary transition hover:shadow-lg active:scale-95" href="/announcements">
+            <Link className="hidden rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-on-primary transition hover:shadow-lg active:scale-95 md:inline-flex" href="/announcements">
               Profil
             </Link>
           </div>
@@ -100,7 +101,8 @@ async function PublishPageContent({ initialIntent }: { initialIntent: PublishInt
             </div>
           </section>
         </div>
-      </main>
+      <MobileNav user={user} />
+    </main>
 
       <footer className="border-t border-outline-variant bg-surface-container-highest">
         <div className="mx-auto flex max-w-[1280px] flex-col items-center justify-between gap-4 px-4 py-6 text-center md:flex-row md:px-6 xl:px-8">

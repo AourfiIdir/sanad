@@ -3,11 +3,14 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
+import { MobileNav } from "@/components/mobile-nav";
 
 type AnnouncementDetail = {
   id: string;
   type: "offer" | "need";
   quantity: number | string | null;
+  remaining_quantity: number | null;
+  status: string;
   wilaya: string | null;
   daira: string | null;
   travel_date: string | null;
@@ -90,6 +93,8 @@ export default async function AnnouncementDetailPage({ params }: { params: Promi
     notFound();
   }
 
+  const { data: { user } } = await supabase.auth.getUser();
+
   const { data: author } = await supabase
     .from("user_public_profile")
     .select("id, name, city")
@@ -99,12 +104,13 @@ export default async function AnnouncementDetailPage({ params }: { params: Promi
   const announcement = { ...data, user: author ?? null } as AnnouncementDetail;
   const meta = getTypeMeta(announcement.type);
   const authorName = announcement.user?.name ?? "Anonyme";
+  const isOwner = user?.id === data.user_id;
 
   return (
-    <main className="bg-background text-on-background">
+    <main className="bg-background text-on-background pb-20 md:pb-0">
       <header className="sticky top-0 z-50 bg-surface shadow-sm">
-        <div className="mx-auto flex h-20 max-w-[1280px] items-center justify-between px-4 md:px-6 xl:px-8">
-          <Link className="text-[32px] font-bold text-primary" href="/">
+        <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-4 md:h-20 md:px-6 xl:px-8">
+          <Link className="text-xl font-bold text-primary md:text-[32px]" href="/">
             L&apos;Escale Médicale
           </Link>
           <nav className="hidden items-center gap-8 md:flex">
@@ -121,8 +127,8 @@ export default async function AnnouncementDetailPage({ params }: { params: Promi
               Détail
             </Link>
           </nav>
-          <div className="flex items-center gap-4">
-            <Link className="rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-on-primary transition hover:opacity-90 active:scale-95" href="/publish">
+          <div className="flex items-center gap-2 md:gap-4">
+            <Link className="hidden rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-on-primary transition hover:opacity-90 active:scale-95 md:inline-flex" href="/publish">
               Publier
             </Link>
           </div>
@@ -131,13 +137,26 @@ export default async function AnnouncementDetailPage({ params }: { params: Promi
 
       <main className="mx-auto max-w-[1280px] px-4 py-10 md:px-6 md:py-14 xl:px-8">
         <div className="mb-8 flex flex-wrap items-center gap-3">
-          <Link className="rounded-full border border-outline-variant px-4 py-2 text-sm font-semibold text-on-surface-variant transition hover:bg-surface-container-low" href="/announcements">
-            ← Retour aux annonces
+          <Link className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-outline-variant px-4 py-2 text-sm font-semibold text-on-surface-variant transition hover:bg-surface-container-low" href="/announcements">
+            <span className="material-symbols-outlined text-[18px]">arrow_back</span>
+            <span className="hidden sm:inline">Retour aux annonces</span>
+            <span className="sm:hidden">Retour</span>
           </Link>
           <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${meta.badgeClass}`}>
             <span className="material-symbols-outlined mr-1 text-[16px]">{meta.icon}</span>
             {meta.label}
           </span>
+          {announcement.status !== "active" && (
+            <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${
+              announcement.status === "fulfilled" ? "bg-secondary-container text-on-secondary-container" :
+              announcement.status === "expired" ? "bg-tertiary-container text-on-tertiary-container" :
+              "bg-error-container text-on-error-container"
+            }`}>
+              {announcement.status === "fulfilled" ? "Entièrement réservé" :
+               announcement.status === "expired" ? "Expirée" :
+               announcement.status === "cancelled" ? "Annulée" : announcement.status}
+            </span>
+          )}
           <span className="text-lg font-bold text-secondary">Gratuit</span>
         </div>
 
@@ -161,10 +180,21 @@ export default async function AnnouncementDetailPage({ params }: { params: Promi
                   Spécifications
                 </h3>
                 <ul className="space-y-2 text-sm">
-                  <li className="flex items-center justify-between border-b border-outline-variant/10 py-2"><span className="text-on-surface-variant font-medium">Type</span><span className="text-primary">{announcement.product?.name ?? "Non précisé"}</span></li>
-                  <li className="flex items-center justify-between border-b border-outline-variant/10 py-2"><span className="text-on-surface-variant font-medium">Quantité</span><span className="text-primary">{announcement.quantity ?? "Non précisée"}</span></li>
-                  <li className="flex items-center justify-between border-b border-outline-variant/10 py-2"><span className="text-on-surface-variant font-medium">Wilaya</span><span className="text-primary">{announcement.wilaya ?? "Non précisée"}</span></li>
-                  <li className="flex items-center justify-between py-2"><span className="text-on-surface-variant font-medium">{announcement.type === "offer" ? "Date du voyage" : "Date limite"}</span><span className="text-error font-semibold">{formatTravelDate(announcement.travel_date)}</span></li>
+                  <li className="flex items-center justify-between gap-4 border-b border-outline-variant/10 py-2"><span className="shrink-0 text-on-surface-variant font-medium">Type</span><span className="min-w-0 truncate text-right text-primary">{announcement.product?.name ?? "Non précisé"}</span></li>
+                  <li className="flex items-center justify-between gap-4 border-b border-outline-variant/10 py-2">
+                    <span className="shrink-0 text-on-surface-variant font-medium">Quantité</span>
+                    <span className={`min-w-0 truncate text-right ${announcement.remaining_quantity != null && announcement.remaining_quantity === 0 ? "font-semibold text-error" : "text-primary"}`}>
+                      {announcement.remaining_quantity != null && announcement.quantity != null
+                        ? `${announcement.remaining_quantity} / ${announcement.quantity}`
+                        : (announcement.quantity ?? "Non précisée")
+                      }
+                      {announcement.remaining_quantity != null && announcement.remaining_quantity === 0 && (
+                        <span className="ml-2 text-xs font-semibold uppercase">Réservé</span>
+                      )}
+                    </span>
+                  </li>
+                  <li className="flex items-center justify-between gap-4 border-b border-outline-variant/10 py-2"><span className="shrink-0 text-on-surface-variant font-medium">Wilaya</span><span className="min-w-0 truncate text-right text-primary">{announcement.wilaya ?? "Non précisée"}</span></li>
+                  <li className="flex items-center justify-between gap-4 py-2"><span className="shrink-0 text-on-surface-variant font-medium">{announcement.type === "offer" ? "Date du voyage" : "Date limite"}</span><span className="min-w-0 truncate text-right text-error font-semibold">{formatTravelDate(announcement.travel_date)}</span></li>
                 </ul>
               </div>
 
@@ -225,13 +255,32 @@ export default async function AnnouncementDetailPage({ params }: { params: Promi
               </div>
 
               <div className="space-y-3">
-                <Link
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-4 text-sm font-semibold text-on-primary shadow-md transition hover:opacity-95 active:scale-[0.98]"
-                  href={`/announcements/${announcement.id}/chat`}
-                >
-                  <span className="material-symbols-outlined">chat_bubble</span>
-                  {meta.actionLabel}
-                </Link>
+                {isOwner ? (
+                  <Link
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-secondary py-4 text-sm font-semibold text-on-secondary shadow-md transition hover:opacity-95 active:scale-[0.98]"
+                    href="/messages"
+                  >
+                    <span className="material-symbols-outlined">chat_bubble</span>
+                    Voir mes messages
+                  </Link>
+                ) : user ? (
+                  <Link
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-4 text-sm font-semibold text-on-primary shadow-md transition hover:opacity-95 active:scale-[0.98]"
+                    href={`/announcements/${announcement.id}/chat`}
+                  >
+                    <span className="material-symbols-outlined">chat_bubble</span>
+                    {meta.actionLabel}
+                  </Link>
+                ) : (
+                  <Link
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-4 text-sm font-semibold text-on-primary shadow-md transition hover:opacity-95 active:scale-[0.98]"
+                    href={`/announcements/${announcement.id}/chat`}
+                  >
+                    <span className="material-symbols-outlined">chat_bubble</span>
+                    <span className="hidden sm:inline">Connectez-vous pour envoyer un message</span>
+                    <span className="sm:hidden">Envoyer un message</span>
+                  </Link>
+                )}
               </div>
             </div>
           </aside>
@@ -254,6 +303,7 @@ export default async function AnnouncementDetailPage({ params }: { params: Promi
           </div>
         </div>
       </footer>
+      <MobileNav user={user} />
     </main>
   );
 }
