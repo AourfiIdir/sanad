@@ -45,16 +45,6 @@ function toggleItem(values: string[], item: string) {
   return values.includes(item) ? values.filter((value) => value !== item) : [...values, item];
 }
 
-function getInitials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("")
-    .slice(0, 2);
-}
-
 function formatRelativeTime(value: string) {
   const createdAt = new Date(value);
 
@@ -251,6 +241,9 @@ export function AnnouncementsBrowser({ announcements, initialTab = "all", initia
             </Link>
             <Link className="border-b-2 border-primary pb-1 text-sm font-semibold text-primary" href="/announcements">
               Dons &amp; Entraide
+            </Link>
+            <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/my-announcements">
+              Mes annonces
             </Link>
             <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/messages">
               Messages
@@ -487,8 +480,6 @@ export function AnnouncementsBrowser({ announcements, initialTab = "all", initia
               {filteredAnnouncements.map((announcement) => {
                 const meta = getTypeMeta(announcement);
                 const authorName = announcement.user?.name ?? "Anonyme";
-                const authorCity = announcement.user?.city ?? "Ville à préciser";
-                const productFlavor = announcement.product?.name?.includes("(") ? announcement.product.name.match(/\(([^)]+)\)/)?.[1] : null;
                 const detailHref = `/announcements/${announcement.id}`;
 
                 return (
@@ -497,48 +488,28 @@ export function AnnouncementsBrowser({ announcements, initialTab = "all", initia
                     className="group overflow-hidden rounded-xl border border-outline-variant/30 bg-surface-container-lowest transition hover:shadow-md"
                   >
                     <Link href={detailHref} className="block p-5">
-                      <div className="mb-3 flex items-start justify-between gap-3">
-                        <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${meta.badgeClass}`}>
-                          <span className="material-symbols-outlined text-[14px]">{meta.icon}</span>
-                          {meta.label}
+                      <div className="mb-2 flex items-center gap-2">
+                        <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${meta.badgeClass}`}>
+                          {announcement.type === "need" ? "Demande" : "Offre"}
                         </span>
-                        <span className="shrink-0 text-xs text-on-surface-variant">{formatTravelDate(announcement.travel_date)}</span>
+                        {announcement.remaining_quantity != null && announcement.remaining_quantity === 0 && (
+                          <span className="rounded-full bg-error-container/40 px-2.5 py-0.5 text-xs font-semibold text-on-error-container">Réservé</span>
+                        )}
                       </div>
 
                       <h3 className="text-lg font-bold text-on-surface">
                         {announcement.product?.name ?? (announcement.type === "need" ? "Besoin Fortimel" : "Offre de transport")}
                       </h3>
 
-                      {announcement.remaining_quantity != null && announcement.quantity != null && (
-                        <div className="mt-1.5 flex items-center gap-1 text-sm">
-                          <span className={`material-symbols-outlined text-[16px] ${announcement.remaining_quantity === 0 ? "text-error" : "text-primary"}`}>
-                            {announcement.remaining_quantity === 0 ? "inventory_2" : "inventory"}
-                          </span>
-                          <span className={announcement.remaining_quantity === 0 ? "font-semibold text-error" : "text-on-surface-variant"}>
-                            {announcement.remaining_quantity === 0
-                              ? "Entièrement réservé"
-                              : `${announcement.remaining_quantity} / ${announcement.quantity} disponible${announcement.remaining_quantity > 1 ? "s" : ""}`
-                            }
-                          </span>
-                        </div>
-                      )}
-
                       <div className="mt-2 flex items-center gap-1.5 text-sm text-on-surface-variant">
-                        <span className="material-symbols-outlined text-[16px]">location_on</span>
+                       
                         {announcement.wilaya ?? "Wilaya à préciser"}
-                        {announcement.daira ? ` • ${announcement.daira}` : ""}
+                        {announcement.daira ? `, ${announcement.daira}` : ""}
                       </div>
 
-                      <div className="mt-4 flex items-center justify-between border-t border-outline-variant/10 pt-3">
-                        <div className="flex items-center gap-2 text-sm">
-                          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-container-high text-[11px] font-bold text-primary">
-                            {getInitials(authorName)}
-                          </span>
-                          <span className="font-medium text-on-surface">{authorName}</span>
-                        </div>
-                        <span className="text-sm font-semibold text-primary group-hover:underline">
-                          Voir l&apos;annonce →
-                        </span>
+                      <div className="mt-3 flex items-center justify-between border-t border-outline-variant/10 pt-3">
+                        <span className="text-sm text-on-surface-variant">{authorName}</span>
+                        <span className="text-xs text-on-surface-variant">{formatRelativeTime(announcement.created_at)}</span>
                       </div>
                     </Link>
                   </article>
@@ -569,70 +540,6 @@ export function AnnouncementsBrowser({ announcements, initialTab = "all", initia
           )}
         </section>
 
-        <aside className="w-full xl:w-80">
-          <div className="sticky top-24 rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-5 shadow-sm">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-xl font-semibold text-primary">Détails</h2>
-              <span className="material-symbols-outlined text-outline">info</span>
-            </div>
-
-            {selectedAnnouncement ? (
-              <div className="space-y-4">
-                <div className="flex items-start gap-3 rounded-xl bg-surface-container-low p-4">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">
-                    <span className="material-symbols-outlined text-[24px]">{getTypeMeta(selectedAnnouncement).icon}</span>
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-on-surface-variant">Aperçu détaillé</p>
-                    <h3 className="mt-1 text-lg font-bold text-on-surface">{selectedAnnouncement.product?.name ?? "Annonce"}</h3>
-                    <p className="mt-1 text-sm text-on-surface-variant">{selectedAnnouncement.message ?? "Aucune description fournie."}</p>
-                  </div>
-                </div>
-
-                <div className="grid gap-3 text-sm">
-                  <div className="rounded-xl border border-outline-variant/20 bg-surface-container-low px-4 py-3">
-                    <p className="text-xs uppercase tracking-[0.14em] text-on-surface-variant">Auteur</p>
-                    <p className="mt-1 font-semibold text-on-surface">{selectedAnnouncement.user?.name ?? "Anonyme"}</p>
-                  </div>
-                  <div className="rounded-xl border border-outline-variant/20 bg-surface-container-low px-4 py-3">
-                    <p className="text-xs uppercase tracking-[0.14em] text-on-surface-variant">Localisation</p>
-                    <p className="mt-1 font-semibold text-on-surface">
-                      {selectedAnnouncement.wilaya ?? "Wilaya à préciser"} {selectedAnnouncement.daira ? `• ${selectedAnnouncement.daira}` : ""}
-                    </p>
-                  </div>
-                  <div className="rounded-xl border border-outline-variant/20 bg-surface-container-low px-4 py-3">
-                    <p className="text-xs uppercase tracking-[0.14em] text-on-surface-variant">Ville</p>
-                    <p className="mt-1 font-semibold text-on-surface">{selectedAnnouncement.user?.city ?? "Ville à préciser"}</p>
-                  </div>
-                  <div className="rounded-xl border border-outline-variant/20 bg-surface-container-low px-4 py-3">
-                    <p className="text-xs uppercase tracking-[0.14em] text-on-surface-variant">{selectedAnnouncement.type === "offer" ? "Date du voyage" : "Date limite"}</p>
-                    <p className="mt-1 font-semibold text-on-surface">{formatTravelDate(selectedAnnouncement.travel_date)}</p>
-                  </div>
-                  <div className="rounded-xl border border-outline-variant/20 bg-surface-container-low px-4 py-3">
-                    <p className="text-xs uppercase tracking-[0.14em] text-on-surface-variant">Quantité</p>
-                    <p className={`mt-1 font-semibold ${selectedAnnouncement.remaining_quantity != null && selectedAnnouncement.remaining_quantity === 0 ? "text-error" : "text-on-surface"}`}>
-                      {selectedAnnouncement.remaining_quantity != null && selectedAnnouncement.quantity != null
-                        ? `${selectedAnnouncement.remaining_quantity} / ${selectedAnnouncement.quantity}`
-                        : (selectedAnnouncement.quantity ?? "Non précisée")
-                      }
-                      {selectedAnnouncement.remaining_quantity != null && selectedAnnouncement.remaining_quantity === 0 && (
-                        <span className="ml-2 text-xs font-semibold uppercase">Réservé</span>
-                      )}
-                    </p>
-                  </div>
-                </div>
-
-                <button type="button" className="w-full rounded-lg bg-primary py-3 text-sm font-semibold text-white transition hover:opacity-90">
-                  Contacter
-                </button>
-              </div>
-            ) : (
-              <div className="rounded-xl border border-dashed border-outline-variant/40 bg-surface-container-low px-4 py-8 text-center text-sm text-on-surface-variant">
-                Sélectionnez une annonce pour afficher ses détails.
-              </div>
-            )}
-          </div>
-        </aside>
       </main>
 
       <footer className="mt-auto border-t border-outline-variant/30 bg-surface-container-highest py-16">

@@ -76,6 +76,9 @@ export default async function MessagesThreadPage({ params }: { params: Promise<{
             <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/announcements">
               Dons
             </Link>
+            <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/my-announcements">
+              Mes annonces
+            </Link>
             <Link className="border-b-2 border-primary pb-1 text-sm font-semibold text-primary" href="/messages">
               Messages
             </Link>
@@ -99,7 +102,7 @@ export default async function MessagesThreadPage({ params }: { params: Promise<{
         <div className="mx-auto max-w-2xl">
           <div className="mb-6">
             <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-base font-bold text-primary">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-base font-bold text-primary">
                 {getInitials(otherName)}
               </div>
               <div>
@@ -171,5 +174,6 @@ function getInitials(name: string) {
     .filter(Boolean)
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
+    .join("")
+    .slice(0, 2);
 }

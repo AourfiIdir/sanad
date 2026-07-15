@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
+import { UnreadBadge } from "@/components/unread-badge";
 
 type MobileNavProps = {
   user: User | null;
@@ -11,6 +12,7 @@ type MobileNavProps = {
 const navItems = [
   { href: "/", icon: "home", label: "Accueil" },
   { href: "/announcements", icon: "volunteer_activism", label: "Dons" },
+  { href: "/my-announcements", icon: "badge", label: "Mes annonces" },
   { href: "/publish", icon: "add_circle", label: "Publier" },
   { href: "/messages", icon: "chat", label: "Messages" },
 ] as const;
@@ -36,8 +38,11 @@ export function MobileNav({ user }: MobileNavProps) {
                 active ? "text-primary" : "text-on-surface-variant"
               }`}
             >
-              <span className={`material-symbols-outlined text-[22px] ${active ? "fill-primary/15" : ""}`}>
-                {item.icon}
+              <span className="relative inline-flex">
+                <span className={`material-symbols-outlined text-[22px] ${active ? "fill-primary/15" : ""}`}>
+                  {item.icon}
+                </span>
+                {user && item.href === "/messages" && <UnreadBadge />}
               </span>
               <span className={`text-[10px] leading-tight ${active ? "font-semibold" : "font-medium"}`}>
                 {item.label}

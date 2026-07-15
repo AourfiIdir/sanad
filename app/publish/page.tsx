@@ -42,6 +42,9 @@ async function PublishPageContent({ initialIntent }: { initialIntent: PublishInt
             <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-secondary" href="/announcements">
               Dons
             </Link>
+            <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-secondary" href="/my-announcements">
+              Mes annonces
+            </Link>
             <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-secondary" href="/messages">
               Messages
             </Link>

@@ -120,6 +120,9 @@ export default async function AnnouncementDetailPage({ params }: { params: Promi
             <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-secondary" href="/announcements">
               Dons
             </Link>
+            <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-secondary" href="/my-announcements">
+              Mes annonces
+            </Link>
             <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-secondary" href="/messages">
               Messages
             </Link>
@@ -239,7 +242,7 @@ export default async function AnnouncementDetailPage({ params }: { params: Promi
           <aside className="space-y-6">
             <div className="sticky top-24 rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-5 shadow-sm">
               <div className="mb-6 flex items-center gap-4">
-                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary-container text-2xl font-bold text-on-primary-container">
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-container text-2xl font-bold text-on-primary-container">
                   {getInitials(authorName)}
                 </div>
                 <div>
@@ -260,7 +263,7 @@ export default async function AnnouncementDetailPage({ params }: { params: Promi
                     className="flex w-full items-center justify-center gap-2 rounded-xl bg-secondary py-4 text-sm font-semibold text-on-secondary shadow-md transition hover:opacity-95 active:scale-[0.98]"
                     href="/messages"
                   >
-                    <span className="material-symbols-outlined">chat_bubble</span>
+                   
                     Voir mes messages
                   </Link>
                 ) : user ? (
@@ -268,7 +271,7 @@ export default async function AnnouncementDetailPage({ params }: { params: Promi
                     className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-4 text-sm font-semibold text-on-primary shadow-md transition hover:opacity-95 active:scale-[0.98]"
                     href={`/announcements/${announcement.id}/chat`}
                   >
-                    <span className="material-symbols-outlined">chat_bubble</span>
+                   
                     {meta.actionLabel}
                   </Link>
                 ) : (
@@ -276,7 +279,7 @@ export default async function AnnouncementDetailPage({ params }: { params: Promi
                     className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-4 text-sm font-semibold text-on-primary shadow-md transition hover:opacity-95 active:scale-[0.98]"
                     href={`/announcements/${announcement.id}/chat`}
                   >
-                    <span className="material-symbols-outlined">chat_bubble</span>
+                    
                     <span className="hidden sm:inline">Connectez-vous pour envoyer un message</span>
                     <span className="sm:hidden">Envoyer un message</span>
                   </Link>

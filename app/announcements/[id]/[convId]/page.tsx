@@ -140,6 +140,9 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
                         <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/announcements">
                             Dons
                         </Link>
+                        <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/my-announcements">
+                            Mes annonces
+                        </Link>
                         <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/messages">
                             Messages
                         </Link>

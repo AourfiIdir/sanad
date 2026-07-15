@@ -3,31 +3,7 @@ import Link from "next/link";
 import { createClient } from "@/utils/supabase/server";
 import { listConversations } from "@/lib/conversations";
 import { MobileNav } from "@/components/mobile-nav";
-
-function formatRelativeTime(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  const diffMinutes = Math.max(1, Math.round((Date.now() - date.getTime()) / 60000));
-  if (diffMinutes < 60) return `Il y a ${diffMinutes} min`;
-  const diffHours = Math.round(diffMinutes / 60);
-  if (diffHours < 24) return `Il y a ${diffHours}h`;
-  const diffDays = Math.round(diffHours / 24);
-  return `Il y a ${diffDays}j`;
-}
-
-function getInitials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-}
-
-function truncate(text: string, max: number) {
-  if (text.length <= max) return text;
-  return text.slice(0, max).trimEnd() + "…";
-}
+import { ConversationList } from "@/components/conversation-list";
 
 export default async function MessagesPage() {
   const cookieStore = await cookies();
@@ -51,6 +27,9 @@ export default async function MessagesPage() {
               </Link>
               <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/announcements">
                 Dons
+              </Link>
+              <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/my-announcements">
+                Mes annonces
               </Link>
             </nav>
             <Link className="hidden rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary transition hover:opacity-90 md:inline-flex" href="/">
@@ -93,6 +72,9 @@ export default async function MessagesPage() {
             <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/announcements">
               Dons
             </Link>
+            <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/my-announcements">
+              Mes annonces
+            </Link>
             <Link className="border-b-2 border-primary pb-1 text-sm font-semibold text-primary" href="/messages">
               Messages
             </Link>
@@ -116,67 +98,8 @@ export default async function MessagesPage() {
             <span className="material-symbols-outlined mb-2 text-3xl text-error">error</span>
             <p className="text-error">{fetchError}</p>
           </div>
-        ) : conversations.length > 0 ? (
-          <div className="space-y-3">
-            {conversations.map((conv) => {
-              const announcementLabel =
-                conv.announcement.type === "need" ? "Demande" : "Offre";
-              const previewText =
-                conv.last_message_preview
-                  ? truncate(conv.last_message_preview, 80)
-                  : null;
-
-              return (
-                <Link
-                  key={conv.id}
-                  href={`/messages/${conv.id}`}
-                  className="group flex items-center gap-4 rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-4 transition hover:shadow-md md:p-5"
-                >
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary md:h-14 md:w-14 md:text-lg">
-                    {getInitials(conv.other_participant.name ?? "?")}
-                  </div>
-
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <h3 className="truncate text-base font-semibold text-on-surface md:text-lg">
-                        {conv.other_participant.name ?? "Utilisateur"}
-                      </h3>
-                      {conv.last_message_at && (
-                        <span className="shrink-0 text-xs text-on-surface-variant">
-                          {formatRelativeTime(conv.last_message_at)}
-                        </span>
-                      )}
-                    </div>
-
-                    <p className="mt-0.5 text-sm text-on-surface-variant">
-                      {conv.announcement.product?.name ?? "Annonce"} · {announcementLabel}
-                    </p>
-
-                    {previewText && (
-                      <p className="mt-1 truncate text-sm text-outline">
-                        {previewText}
-                      </p>
-                    )}
-                  </div>
-
-                  <span className="material-symbols-outlined shrink-0 text-on-surface-variant group-hover:text-primary">
-                    chevron_right
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
         ) : (
-          <div className="rounded-xl border border-dashed border-outline-variant/40 bg-surface-container-lowest px-6 py-16 text-center">
-            <span className="material-symbols-outlined mb-3 block text-5xl text-outline">chat</span>
-            <p className="text-lg font-semibold text-primary">Aucune conversation pour le moment</p>
-            <p className="mx-auto mt-2 max-w-md text-base text-on-surface-variant">
-              Les conversations apparaîtront ici lorsque vous contacterez un membre ou que quelqu&apos;un vous contactera à propos d&apos;une annonce.
-            </p>
-            <Link className="mt-6 inline-flex rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-on-primary transition hover:opacity-90" href="/announcements">
-              Voir les annonces
-            </Link>
-          </div>
+          <ConversationList conversations={conversations} userId={user.id} />
         )}
       </div>
       <MobileNav user={user} />

@@ -52,7 +52,8 @@ function getInitials(name: string) {
     .filter(Boolean)
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
+    .join("")
+    .slice(0, 2);
 }
 
 export default function Chat({
@@ -92,6 +93,7 @@ export default function Chat({
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
     let channel: ReturnType<typeof supabase.channel> | null = null;
 
     async function init() {
@@ -101,6 +103,7 @@ export default function Chat({
         .eq("conversation_id", conversationId)
         .order("created_at", { ascending: true });
 
+      if (cancelled) return;
       setMessages((msgs ?? []) as Message[]);
       setInitialLoadDone(true);
 
@@ -108,6 +111,7 @@ export default function Chat({
       const stale = supabase.getChannels().find((ch) => ch.topic === topic);
       if (stale) await supabase.removeChannel(stale);
 
+      if (cancelled) return;
       channel = supabase
         .channel(topic)
         .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `conversation_id=eq.${conversationId}` }, (payload) => {
@@ -131,6 +135,7 @@ export default function Chat({
     init();
 
     return () => {
+      cancelled = true;
       if (channel) {
         supabase.removeChannel(channel);
       }
@@ -333,7 +338,7 @@ export default function Chat({
 
   function renderMessageBubble(m: Message) {
     const isOwn = currentUserId === m.sender_id;
-    const isNew = newMsgIds.has(m.id) && !initialLoadDone;
+    const isNew = newMsgIds.has(m.id) && initialLoadDone;
 
     if (m.message_type === "reservation") {
       const parts = m.content.split("|");
@@ -364,7 +369,7 @@ export default function Chat({
           <div className={`flex max-w-[75%] flex-col gap-1 ${isNew ? "animate-pulse" : ""}`}>
             {!isOwn && otherUserName && (
               <div className="flex items-center gap-1.5">
-                <div className="flex h-5 w-5 items-center justify-center rounded-full bg-primary-container text-[10px] font-semibold text-on-primary-container">
+                <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-container text-[10px] font-semibold text-on-primary-container">
                   {getInitials(otherUserName) || "?"}
                 </div>
                 <span className="text-xs font-medium text-primary">{otherUserName}</span>
@@ -395,12 +400,12 @@ export default function Chat({
         <div className={`flex max-w-[75%] flex-col gap-1 ${isOwn ? "items-end" : "items-start"}`}>
           {!isOwn && otherUserName && (
             <div className="flex items-center gap-1.5">
-              <div className="flex h-5 w-5 items-center justify-center rounded-full bg-primary-container text-[10px] font-semibold text-on-primary-container">
-                {getInitials(otherUserName) || "?"}
+                <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-container text-[10px] font-semibold text-on-primary-container">
+                  {getInitials(otherUserName) || "?"}
+                </div>
+                <span className="text-xs font-medium text-primary">{otherUserName}</span>
               </div>
-              <span className="text-xs font-medium text-primary">{otherUserName}</span>
-            </div>
-          )}
+            )}
           <div
             className={`rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
               isNew

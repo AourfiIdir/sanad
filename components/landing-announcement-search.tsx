@@ -113,7 +113,7 @@ export function LandingAnnouncementSearch() {
 
       <div className="flex flex-col gap-3 p-3 md:flex-row md:items-stretch">
         <label className="flex min-h-14 flex-1 items-center gap-2 rounded-lg border border-outline-variant/50 bg-surface-container-low px-3">
-          <span className="material-symbols-outlined text-primary">location_on</span>
+          
           <select
             className="w-full bg-transparent py-3 text-base outline-none"
             value={destinationWilaya}

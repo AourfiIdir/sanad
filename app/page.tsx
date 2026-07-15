@@ -201,7 +201,7 @@ async function AnnouncementsPreviewSection() {
                     </h3>
 
                     <div className="mt-3 flex items-center gap-1.5 text-sm text-on-surface-variant">
-                      <span className="material-symbols-outlined text-[16px]">location_on</span>
+                      <span className="material-symbols-outlined text-[16px]">location</span>
                       {announcement.wilaya ?? "Wilaya à préciser"}
                     </div>
 
@@ -282,12 +282,17 @@ export default async function Home() {
               className="inline-flex items-center gap-2 rounded-full bg-secondary-container px-4 py-2 text-sm font-semibold text-on-secondary-container shadow-[0_8px_18px_rgba(15,82,186,0.08)] transition hover:bg-secondary hover:text-on-secondary"
               href="/announcements"
             >
-              <span className="material-symbols-outlined text-[18px]">list_alt</span>
+              
               Annonces
             </Link>
             <a className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="#aide">
               Aide
             </a>
+            {user && (
+              <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/my-announcements">
+                Mes annonces
+              </Link>
+            )}
             {user && (
               <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/messages">
                 Messages
@@ -341,9 +346,7 @@ export default async function Home() {
             </div>
 
             <div className="absolute -left-8 bottom-8 flex max-w-xs items-center gap-3 rounded-[1rem] border border-outline-variant/20 bg-surface-container-lowest p-4 shadow-[0_12px_24px_rgba(15,82,186,0.12)]">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-secondary/10 text-secondary">
-                <span className="material-symbols-outlined">volunteer_activism</span>
-              </div>
+             
               <div>
                 <p className="text-sm font-semibold text-on-surface">100% Gratuit</p>
                 <p className="text-sm leading-tight text-on-surface-variant">Une action purement solidaire et bénévole.</p>
@@ -381,27 +384,25 @@ export default async function Home() {
               Deux façons simples de rejoindre notre chaîne de solidarité.
             </p>
           </div>
+          
 
           <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-2">
             <div className="group rounded-[1.5rem] border border-outline-variant/20 bg-surface-container-lowest p-6 shadow-[0_10px_24px_rgba(15,82,186,0.05)] transition-transform duration-300 hover:-translate-y-1 md:p-8">
-              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-[1rem] bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-on-primary">
-                <span className="material-symbols-outlined text-3xl">edit_note</span>
-              </div>
+              
               <h3 className="text-2xl font-bold text-primary">Demander du Fortimel</h3>
               <p className="mt-3 text-base leading-7 text-on-surface-variant">
                 Vous êtes une famille ou un patient ? Publiez votre demande gratuitement en précisant le type et le goût nécessaire.
               </p>
-              <ul className="mt-4 space-y-2 text-sm text-on-surface-variant">
+              <ul className="mt-4 space-y-2 text-sm text-on-surface-variant mb-4">
                 <li className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-secondary text-[18px]">check_circle</span>
+                 
                   Inscription gratuite
                 </li>
                 <li className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-secondary text-[18px]">check_circle</span>
                   Détails du produit
                 </li>
                 <li className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-secondary text-[18px]">check_circle</span>
+                 
                   Trajet souhaité
                 </li>
               </ul>
@@ -411,24 +412,22 @@ export default async function Home() {
             </div>
 
             <div className="group rounded-[1.5rem] border border-outline-variant/20 bg-surface-container-lowest p-6 shadow-[0_10px_24px_rgba(15,82,186,0.05)] transition-transform duration-300 hover:-translate-y-1 md:p-8">
-              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-[1rem] bg-secondary/10 text-secondary transition-colors group-hover:bg-secondary group-hover:text-on-secondary">
-                <span className="material-symbols-outlined text-3xl">directions_car</span>
-              </div>
+              
               <h3 className="text-2xl font-bold text-primary">Offrir un trajet</h3>
               <p className="mt-3 text-base leading-7 text-on-surface-variant">
                 Vous voyagez entre deux villes ? Transportez bénévolement les compléments pour un patient sur votre route.
               </p>
-              <ul className="mt-4 space-y-2 text-sm text-on-surface-variant">
+              <ul className="mt-4 space-y-2 text-sm text-on-surface-variant mb-4">
                 <li className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-secondary text-[18px]">check_circle</span>
+                  
                   Aucun détour requis
                 </li>
                 <li className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-secondary text-[18px]">check_circle</span>
+                 
                   Remise en main propre
                 </li>
                 <li className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-secondary text-[18px]">check_circle</span>
+                  
                   Impact direct et vital
                 </li>
               </ul>
@@ -487,7 +486,7 @@ export default async function Home() {
           <div>
             <div className="mb-4 flex items-center gap-2">
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-on-primary">
-                <span className="material-symbols-outlined text-[18px]">medical_services</span>
+                
               </div>
               <span className="text-xl font-bold text-primary">L&apos;Escale Médicale</span>
             </div>
