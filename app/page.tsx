@@ -30,6 +30,7 @@ type AnnouncementPreview = {
     id: string;
     name: string;
     photo_path: string | null;
+    imageUrl: string | null;
     category: string | null;
   } | null;
   user: {
@@ -160,6 +161,14 @@ async function AnnouncementsPreviewSection() {
 
   const announcements = rows.map((a) => ({
     ...a,
+    product: a.product
+      ? {
+          ...a.product,
+          imageUrl: a.product.photo_path
+            ? supabase.storage.from("products").getPublicUrl(a.product.photo_path).data.publicUrl
+            : null,
+        }
+      : null,
     user: userMap[a.user_id] ?? null,
   })) as AnnouncementPreview[];
 
@@ -261,7 +270,7 @@ export default async function Home() {
         <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-4 md:h-20 md:px-6 xl:px-8">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-on-primary shadow-[0_10px_24px_rgba(15,82,186,0.18)]">
-              <span className="material-symbols-outlined text-[20px]">medical_services</span>
+              
             </div>
             <span className="text-xl font-semibold tracking-tight text-primary md:text-2xl">
               L&apos;Escale Médicale

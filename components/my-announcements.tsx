@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { createClient } from "@/utils/supabase/client";
 
 type Announcement = {
@@ -23,18 +23,10 @@ type Props = {
   userId: string;
 };
 
-const wilayas = [
-  "01 - Adrar", "02 - Chlef", "03 - Laghouat", "04 - Oum El Bouaghi", "05 - Batna",
-  "06 - Béjaïa", "07 - Biskra", "08 - Béchar", "09 - Blida", "10 - Bouira",
-  "11 - Tamanrasset", "12 - Tébessa", "13 - Tlemcen", "14 - Tiaret", "15 - Tizi Ouzou",
-  "16 - Alger", "17 - Djelfa", "18 - Jijel", "19 - Sétif", "20 - Saïda",
-  "21 - Skikda", "22 - Sidi Bel Abbès", "23 - Annaba", "24 - Guelma", "25 - Constantine",
-  "26 - Médéa", "27 - Mostaganem", "28 - M'Sila", "29 - Mascara", "30 - Ouargla",
-  "31 - Oran", "32 - El Bayadh", "33 - Illizi", "34 - Bordj Bou Arréridj", "35 - Boumerdès",
-  "36 - El Tarf", "37 - Tindouf", "38 - Tissemsilt", "39 - El Oued", "40 - Khenchela",
-  "41 - Souk Ahras", "42 - Tipaza", "43 - Mila", "44 - Aïn Defla", "45 - Naâma",
-  "46 - Aïn Témouchent", "47 - Ghardaïa", "48 - Relizane", "49 - El M'Ghair", "50 - El Meniaa",
-] as const;
+type WilayaOption = {
+  code: number;
+  name: string;
+};
 
 const statusConfig: Record<string, { label: string; className: string }> = {
   active: { label: "Active", className: "bg-secondary-container text-on-secondary-container" },
@@ -61,8 +53,30 @@ export function MyAnnouncements({ announcements: initial, userId }: Props) {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [wilayasList, setWilayasList] = useState<WilayaOption[]>([]);
 
   const supabase = createClient();
+
+  useEffect(() => {
+    let active = true;
+
+    const loadWilayas = async () => {
+      const { data } = await supabase
+        .from("wilayas")
+        .select("code, name")
+        .order("code");
+
+      if (active) {
+        setWilayasList((data ?? []) as WilayaOption[]);
+      }
+    };
+
+    void loadWilayas();
+
+    return () => {
+      active = false;
+    };
+  }, [supabase]);
 
   function clearMessages() {
     setError(null);
@@ -235,6 +249,7 @@ export function MyAnnouncements({ announcements: initial, userId }: Props) {
               <EditForm
                 announcement={announcement}
                 isPending={isPending}
+                wilayas={wilayasList}
                 onSave={(formData) => handleSaveEdit(announcement.id, formData)}
                 onCancel={handleCancelEdit}
               />
@@ -367,16 +382,18 @@ export function MyAnnouncements({ announcements: initial, userId }: Props) {
 function EditForm({
   announcement,
   isPending,
+  wilayas,
   onSave,
   onCancel,
 }: {
   announcement: Announcement;
   isPending: boolean;
+  wilayas: WilayaOption[];
   onSave: (data: { quantity: string; wilaya: string; daira: string; travel_date: string; message: string }) => void;
   onCancel: () => void;
 }) {
   const [quantity, setQuantity] = useState(announcement.quantity?.toString() ?? "");
-  const [wilaya, setWilaya] = useState(announcement.wilaya ?? "16 - Alger");
+  const [wilaya, setWilaya] = useState(announcement.wilaya ?? "Alger");
   const [daira, setDaira] = useState(announcement.daira ?? "");
   const [travelDate, setTravelDate] = useState(announcement.travel_date ?? "");
   const [message, setMessage] = useState(announcement.message ?? "");
@@ -415,7 +432,7 @@ function EditForm({
             className="h-11 w-full rounded-lg border border-outline-variant bg-surface px-3 text-sm outline-none focus:border-primary"
           >
             {wilayas.map((w) => (
-              <option key={w} value={w}>{w}</option>
+              <option key={w.code} value={w.name}>{String(w.code).padStart(2, "0")} - {w.name}</option>
             ))}
           </select>
         </label>

@@ -93,6 +93,14 @@ async function AnnouncementsPageContent({ searchParams }: AnnouncementsPageProps
 
   const enriched = raw.map((a) => ({
     ...a,
+    product: a.product
+      ? {
+          ...a.product,
+          imageUrl: a.product.photo_path
+            ? supabase.storage.from("products").getPublicUrl(a.product.photo_path).data.publicUrl
+            : null,
+        }
+      : null,
     user: userMap[a.user_id] ?? null,
   })) as AnnouncementPreview[];
 

@@ -30,58 +30,10 @@ type ProductOption = {
   category: string | null;
 };
 
-const wilayas = [
-  "01 - Adrar",
-  "02 - Chlef",
-  "03 - Laghouat",
-  "04 - Oum El Bouaghi",
-  "05 - Batna",
-  "06 - Béjaïa",
-  "07 - Biskra",
-  "08 - Béchar",
-  "09 - Blida",
-  "10 - Bouira",
-  "11 - Tamanrasset",
-  "12 - Tébessa",
-  "13 - Tlemcen",
-  "14 - Tiaret",
-  "15 - Tizi Ouzou",
-  "16 - Alger",
-  "17 - Djelfa",
-  "18 - Jijel",
-  "19 - Sétif",
-  "20 - Saïda",
-  "21 - Skikda",
-  "22 - Sidi Bel Abbès",
-  "23 - Annaba",
-  "24 - Guelma",
-  "25 - Constantine",
-  "26 - Médéa",
-  "27 - Mostaganem",
-  "28 - M'Sila",
-  "29 - Mascara",
-  "30 - Ouargla",
-  "31 - Oran",
-  "32 - El Bayadh",
-  "33 - Illizi",
-  "34 - Bordj Bou Arréridj",
-  "35 - Boumerdès",
-  "36 - El Tarf",
-  "37 - Tindouf",
-  "38 - Tissemsilt",
-  "39 - El Oued",
-  "40 - Khenchela",
-  "41 - Souk Ahras",
-  "42 - Tipaza",
-  "43 - Mila",
-  "44 - Aïn Defla",
-  "45 - Naâma",
-  "46 - Aïn Témouchent",
-  "47 - Ghardaïa",
-  "48 - Relizane",
-  "49 - El M'Ghair",
-  "50 - El Meniaa",
-] as const;
+type WilayaOption = {
+  code: number;
+  name: string;
+};
 
 const flavorOptions = ["Vanille", "Chocolat", "Fraise", "Neutre", "Abricot", "Moka"] as const;
 
@@ -99,6 +51,7 @@ export function PublishAnnouncementForm({ initialIntent = "offer", initialUser }
   const router = useRouter();
   const [supabase] = useState(() => createClient());
   const [products, setProducts] = useState<ProductOption[]>([]);
+  const [wilayasList, setWilayasList] = useState<WilayaOption[]>([]);
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -109,7 +62,7 @@ export function PublishAnnouncementForm({ initialIntent = "offer", initialUser }
     quantity: "",
     expiryDate: "",
     date: "",
-    wilaya: "16 - Alger",
+    wilaya: "Alger",
     commune: "",
     description: "",
   });
@@ -151,7 +104,26 @@ export function PublishAnnouncementForm({ initialIntent = "offer", initialUser }
       });
     };
 
+    const loadWilayas = async () => {
+      const { data, error: wilayasError } = await supabase
+        .from("wilayas")
+        .select("code, name")
+        .order("code");
+
+      if (!active) {
+        return;
+      }
+
+      if (wilayasError) {
+        setError(wilayasError.message);
+        return;
+      }
+
+      setWilayasList((data ?? []) as WilayaOption[]);
+    };
+
     void loadProducts();
+    void loadWilayas();
 
     return () => {
       active = false;
@@ -234,9 +206,7 @@ export function PublishAnnouncementForm({ initialIntent = "offer", initialUser }
                     : "border-primary bg-primary-container/10"
                   : "border-outline-variant hover:border-secondary/50"
               }`}>
-                <span className={`material-symbols-outlined mb-2 text-[32px] ${intent === "offer" ? "text-secondary" : "text-primary"}`}>
-                  {intent === "offer" ? "volunteer_activism" : "handshake"}
-                </span>
+                
                 <span className="text-sm font-semibold text-on-surface">{intentLabels[intent]}</span>
               </div>
             </label>
@@ -289,7 +259,7 @@ export function PublishAnnouncementForm({ initialIntent = "offer", initialUser }
 
         <label className="space-y-2">
           <span className="block text-sm font-semibold text-on-surface-variant">
-            <span className="material-symbols-outlined mr-1 align-middle text-[18px] text-outline">calendar_today</span>
+            
             Date d&apos;expiration du produit
           </span>
           <input
@@ -303,7 +273,7 @@ export function PublishAnnouncementForm({ initialIntent = "offer", initialUser }
         {formState.intent === "offer" ? (
           <label className="space-y-2">
             <span className="block text-sm font-semibold text-on-surface-variant">
-              <span className="material-symbols-outlined mr-1 align-middle text-[18px] text-secondary">flight_takeoff</span>
+              
               Date du voyage
             </span>
             <input
@@ -316,7 +286,6 @@ export function PublishAnnouncementForm({ initialIntent = "offer", initialUser }
         ) : (
           <label className="space-y-2">
             <span className="block text-sm font-semibold text-on-surface-variant">
-              <span className="material-symbols-outlined mr-1 align-middle text-[18px] text-primary">calendar_month</span>
               Date limite de besoin
             </span>
             <input
@@ -335,9 +304,9 @@ export function PublishAnnouncementForm({ initialIntent = "offer", initialUser }
             value={formState.wilaya}
             onChange={(event) => updateField("wilaya", event.target.value)}
           >
-            {wilayas.map((wilaya) => (
-              <option key={wilaya} value={wilaya}>
-                {wilaya}
+            {wilayasList.map((wilaya) => (
+              <option key={wilaya.code} value={wilaya.name}>
+                {String(wilaya.code).padStart(2, "0")} - {wilaya.name}
               </option>
             ))}
           </select>
@@ -396,7 +365,7 @@ export function PublishAnnouncementForm({ initialIntent = "offer", initialUser }
           type="submit"
         >
           <span>Publier l&apos;annonce</span>
-          <span className="material-symbols-outlined text-[20px]">send</span>
+          
         </button>
       </div>
     </form>

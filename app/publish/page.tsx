@@ -32,8 +32,8 @@ async function PublishPageContent({ initialIntent }: { initialIntent: PublishInt
       <header className="sticky top-0 z-50 bg-surface shadow-sm">
         <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-4 md:h-20 md:px-6 xl:px-8">
           <Link className="text-xl font-bold text-primary md:text-[32px]" href="/">
-            L&apos;Escale Médicale
-          </Link>
+            Sanad
+            </Link>
 
           <nav className="hidden items-center gap-8 md:flex">
             <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-secondary" href="/">
@@ -85,23 +85,31 @@ async function PublishPageContent({ initialIntent }: { initialIntent: PublishInt
               />
             </div>
 
-            <div className="rounded-xl border border-outline-variant/20 bg-surface-container-low p-6 shadow-sm">
-              <h3 className="mb-4 text-[24px] font-semibold text-primary">Pourquoi publier ici ?</h3>
-              <ul className="space-y-4 text-sm md:text-base">
-                <li className="flex gap-3">
-                  <span className="material-symbols-outlined text-secondary">check_circle</span>
-                  <span className="text-on-surface-variant">Lutte contre le gaspillage médical</span>
-                </li>
-                <li className="flex gap-3">
-                  <span className="material-symbols-outlined text-secondary">check_circle</span>
-                  <span className="text-on-surface-variant">Aide directe aux patients atteints de cancer</span>
-                </li>
-                <li className="flex gap-3">
-                  <span className="material-symbols-outlined text-secondary">check_circle</span>
-                  <span className="text-on-surface-variant">Transparence et traçabilité locale</span>
-                </li>
-              </ul>
-            </div>
+           <div className="rounded-xl border border-outline-variant/20 bg-surface-container-low p-6 shadow-sm">
+  <h3 className="mb-4 text-[24px] font-semibold text-primary">
+    Pourquoi publier ici ?
+  </h3>
+
+  <ul className="space-y-4 text-sm md:text-base">
+    <li className="flex gap-3">
+      <span className="text-on-surface-variant">
+        Contribuer à réduire le manque de compléments alimentaires destinés aux patients atteints de cancer.
+      </span>
+    </li>
+
+    <li className="flex gap-3">
+      <span className="text-on-surface-variant">
+        Apporter une aide directe aux patients atteints de cancer.
+      </span>
+    </li>
+
+    <li className="flex gap-3">
+      <span className="text-on-surface-variant">
+        Faciliter la mise en relation entre les donneurs et les patients.
+      </span>
+    </li>
+  </ul>
+</div> 
           </section>
         </div>
       <MobileNav user={user} />

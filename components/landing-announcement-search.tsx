@@ -1,70 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { createClient } from "@/utils/supabase/client";
 
 type AnnouncementType = "offer" | "need";
 
-const wilayas = [
-  "Adrar",
-  "Chlef",
-  "Laghouat",
-  "Oum El Bouaghi",
-  "Batna",
-  "Béjaïa",
-  "Biskra",
-  "Béchar",
-  "Blida",
-  "Bouira",
-  "Tamanrasset",
-  "Tébessa",
-  "Tlemcen",
-  "Tiaret",
-  "Tizi Ouzou",
-  "Alger",
-  "Djelfa",
-  "Jijel",
-  "Sétif",
-  "Saïda",
-  "Skikda",
-  "Sidi Bel Abbès",
-  "Annaba",
-  "Guelma",
-  "Constantine",
-  "Médéa",
-  "Mostaganem",
-  "M'Sila",
-  "Mascara",
-  "Ouargla",
-  "Oran",
-  "El Bayadh",
-  "Illizi",
-  "Bordj Bou Arréridj",
-  "Boumerdès",
-  "El Tarf",
-  "Tindouf",
-  "Tissemsilt",
-  "El Oued",
-  "Khenchela",
-  "Souk Ahras",
-  "Tipaza",
-  "Mila",
-  "Aïn Defla",
-  "Naâma",
-  "Aïn Témouchent",
-  "Ghardaïa",
-  "Relizane",
-  "Timimoun",
-  "Bordj Badji Mokhtar",
-  "Ouled Djellal",
-  "Béni Abbès",
-  "In Salah",
-  "In Guezzam",
-  "Touggourt",
-  "Djanet",
-  "El M'Ghair",
-  "El Meniaa",
-] as const;
+type WilayaOption = {
+  code: number;
+  name: string;
+};
 
 const typeLabels: Record<AnnouncementType, string> = {
   offer: "Offrir un trajet",
@@ -73,8 +18,31 @@ const typeLabels: Record<AnnouncementType, string> = {
 
 export function LandingAnnouncementSearch() {
   const router = useRouter();
+  const [supabase] = useState(() => createClient());
   const [announcementType, setAnnouncementType] = useState<AnnouncementType>("offer");
   const [destinationWilaya, setDestinationWilaya] = useState("");
+  const [wilayasList, setWilayasList] = useState<WilayaOption[]>([]);
+
+  useEffect(() => {
+    let active = true;
+
+    const loadWilayas = async () => {
+      const { data } = await supabase
+        .from("wilayas")
+        .select("code, name")
+        .order("code");
+
+      if (active) {
+        setWilayasList((data ?? []) as WilayaOption[]);
+      }
+    };
+
+    void loadWilayas();
+
+    return () => {
+      active = false;
+    };
+  }, [supabase]);
 
   const onSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -120,9 +88,9 @@ export function LandingAnnouncementSearch() {
             onChange={(event) => setDestinationWilaya(event.target.value)}
           >
             <option value="">Choisir la wilaya de destination</option>
-            {wilayas.map((wilaya) => (
-              <option key={wilaya} value={wilaya}>
-                {wilaya}
+            {wilayasList.map((wilaya) => (
+              <option key={wilaya.code} value={wilaya.name}>
+                {wilaya.name}
               </option>
             ))}
           </select>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { MobileNav } from "@/components/mobile-nav";
+import { AuthPanel } from "@/components/auth-panel";
 
 export type AnnouncementPreview = {
   id: string;
@@ -20,6 +21,7 @@ export type AnnouncementPreview = {
     id: string;
     name: string;
     photo_path: string | null;
+    imageUrl: string | null;
     category: string | null;
   } | null;
   user: {
@@ -254,9 +256,7 @@ export function AnnouncementsBrowser({ announcements, initialTab = "all", initia
           </nav>
 
           <div className="flex items-center gap-2">
-            <button className="hidden rounded-lg px-4 py-2 text-sm font-medium text-primary transition-colors hover:bg-surface-container-low md:block">
-              Se Connecter
-            </button>
+            <AuthPanel initialUser={user} variant="header" />
             <button className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary transition hover:opacity-90 active:scale-[0.98]">
               Publier
             </button>
@@ -444,7 +444,7 @@ export function AnnouncementsBrowser({ announcements, initialTab = "all", initia
 
                 <div className="grid min-w-0 gap-2 text-sm text-on-surface-variant md:text-right">
                   <div className="flex items-center gap-2 md:justify-end">
-                    <span className="material-symbols-outlined text-[18px]">calendar_today</span>
+                    
                     {formatRelativeTime(selectedAnnouncement.created_at)}
                   </div>
                   <div className="flex items-center gap-2 md:justify-end">

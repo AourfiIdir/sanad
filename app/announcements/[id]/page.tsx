@@ -20,6 +20,7 @@ type AnnouncementDetail = {
     id: string;
     name: string;
     photo_path: string | null;
+    imageUrl: string | null;
     category: string | null;
   } | null;
   user: {
@@ -101,7 +102,15 @@ export default async function AnnouncementDetailPage({ params }: { params: Promi
     .eq("id", data.user_id)
     .maybeSingle();
 
-  const announcement = { ...data, user: author ?? null } as AnnouncementDetail;
+  const product = data.product
+    ? {
+        ...data.product,
+        imageUrl: data.product.photo_path
+          ? supabase.storage.from("products").getPublicUrl(data.product.photo_path).data.publicUrl
+          : null,
+      }
+    : null;
+  const announcement = { ...data, product, user: author ?? null } as AnnouncementDetail;
   const meta = getTypeMeta(announcement.type);
   const authorName = announcement.user?.name ?? "Anonyme";
   const isOwner = user?.id === data.user_id;
@@ -170,7 +179,7 @@ export default async function AnnouncementDetailPage({ params }: { params: Promi
               <Image
                 alt={announcement.product?.name ?? "Annonce Fortimel"}
                 className="h-full w-full object-cover"
-                src={announcement.product?.photo_path ?? "https://lh3.googleusercontent.com/aida-public/AB6AXuDVCKAMsfK1FVK2wlJ3TlutQSe4HwWn62T5zzUKA-FIVz06SVGFhbvZWu8I6x1CdViXue0t6_-ywhjtX96tzf5C8NFAnFc_6h-wHOeut5_WY9p0KJC1jCQ9Z5dlAMJe7ndcD8siYPBPW9SFc0g9p2ACN63JZiM9kw9ns2n3bRmF5HuReD35HM8W8OUqnkrbT3djOcVBukg3v9atPdorowzrJ6kKcehLzmrgeSXOqqzXWcW90mkclVZCYNL3ANYq-2mvszfrS3pQ0bE"}
+                src={announcement.product?.imageUrl ?? "https://lh3.googleusercontent.com/aida-public/AB6AXuDVCKAMsfK1FVK2wlJ3TlutQSe4HwWn62T5zzUKA-FIVz06SVGFhbvZWu8I6x1CdViXue0t6_-ywhjtX96tzf5C8NFAnFc_6h-wHOeut5_WY9p0KJC1jCQ9Z5dlAMJe7ndcD8siYPBPW9SFc0g9p2ACN63JZiM9kw9ns2n3bRmF5HuReD35HM8W8OUqnkrbT3djOcVBukg3v9atPdorowzrJ6kKcehLzmrgeSXOqqzXWcW90mkclVZCYNL3ANYq-2mvszfrS3pQ0bE"}
                 fill
                 priority
               />
