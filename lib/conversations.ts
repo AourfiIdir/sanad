@@ -99,6 +99,11 @@ type ConversationWithMeta = {
     name: string | null;
     city: string | null;
   };
+  reservation: {
+    id: string;
+    quantity: number;
+    status: string;
+  } | null;
 };
 
 /**
@@ -129,6 +134,22 @@ export async function listConversations(
 
   const results: ConversationWithMeta[] = [];
 
+  // Fetch reservations for all conversations in one query
+  const convIds = data.map((row) => row.id);
+  const { data: resRows } = await supabase
+    .from("reservations")
+    .select("id, quantity, status, conversation_id")
+    .in("conversation_id", convIds)
+    .order("created_at", { ascending: false });
+
+  // Build map: conversation_id -> latest reservation
+  const reservationMap = new Map<string, { id: string; quantity: number; status: string }>();
+  for (const r of resRows ?? []) {
+    if (!reservationMap.has(r.conversation_id)) {
+      reservationMap.set(r.conversation_id, { id: r.id, quantity: r.quantity, status: r.status });
+    }
+  }
+
   for (const row of data) {
     const otherUserId =
       row.owner_id === userId ? row.client_id : row.owner_id;
@@ -155,6 +176,7 @@ export async function listConversations(
         name: otherUser?.name ?? "Utilisateur",
         city: otherUser?.city ?? null,
       },
+      reservation: reservationMap.get(row.id) ?? null,
     });
   }
 

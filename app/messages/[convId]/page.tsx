@@ -53,6 +53,32 @@ export default async function MessagesThreadPage({ params }: { params: Promise<{
     product: { name: string } | null;
   };
 
+  // Show error page if announcement is cancelled/expired
+  if (announcement.status === "cancelled" || announcement.status === "expired") {
+    return (
+      <main className="bg-background text-on-background pt-28 md:pt-0">
+        <header className="sticky top-0 z-50 border-b border-outline-variant/30 bg-surface/95 shadow-sm">
+          <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-4 md:h-20 md:px-6 xl:px-8">
+            <Link className="text-xl font-semibold tracking-tight text-primary md:text-2xl" href="/">
+              L&apos;Escale Médicale
+            </Link>
+          </div>
+        </header>
+        <div className="mx-auto flex max-w-[1280px] flex-col items-center justify-center px-4 py-20 text-center">
+          <span className="material-symbols-outlined mb-4 text-5xl text-outline">error</span>
+          <p className="text-lg font-semibold text-on-surface">Annonce indisponible</p>
+          <p className="mt-2 max-w-md text-on-surface-variant">
+            Cette annonce a été supprimée ou n&apos;est plus disponible. La conversation n&apos;est plus accessible.
+          </p>
+          <Link className="mt-6 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-on-primary" href="/messages">
+            Retour aux messages
+          </Link>
+        </div>
+        <MobileNav user={user} />
+      </main>
+    );
+  }
+
   // Fetch reservation for this conversation
   const { data: reservation } = await supabase
     .from("reservations")
@@ -78,6 +104,9 @@ export default async function MessagesThreadPage({ params }: { params: Promise<{
             </Link>
             <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/my-announcements">
               Mes annonces
+            </Link>
+            <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/my-demands">
+              Mes demandes
             </Link>
             <Link className="border-b-2 border-primary pb-1 text-sm font-semibold text-primary" href="/messages">
               Messages

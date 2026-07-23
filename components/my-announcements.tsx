@@ -21,6 +21,13 @@ type Announcement = {
 type Props = {
   announcements: Announcement[];
   userId: string;
+  reservationsByAnnouncement?: Record<string, Array<{
+    id: string;
+    quantity: number;
+    status: string;
+    created_at: string;
+    client_name: string;
+  }>>;
 };
 
 type WilayaOption = {
@@ -46,7 +53,7 @@ function formatRelativeTime(value: string) {
   return `Il y a ${diffDays}j`;
 }
 
-export function MyAnnouncements({ announcements: initial, userId }: Props) {
+export function MyAnnouncements({ announcements: initial, userId, reservationsByAnnouncement: initialReservations = {} }: Props) {
   const [announcements, setAnnouncements] = useState(initial);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -54,6 +61,8 @@ export function MyAnnouncements({ announcements: initial, userId }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [wilayasList, setWilayasList] = useState<WilayaOption[]>([]);
+  const [expandedReservations, setExpandedReservations] = useState<Set<string>>(new Set());
+  const [reservationsByAnnouncement, setReservationsByAnnouncement] = useState(initialReservations);
 
   const supabase = createClient();
 
@@ -103,6 +112,28 @@ export function MyAnnouncements({ announcements: initial, userId }: Props) {
   function handleCancelDelete() {
     clearMessages();
     setDeletingId(null);
+  }
+
+  function handleDeleteReservation(announcementId: string, reservationId: string) {
+    clearMessages();
+    startTransition(async () => {
+      const { error: delErr } = await supabase
+        .from("reservations")
+        .delete()
+        .eq("id", reservationId);
+
+      if (delErr) {
+        setError(delErr.message ?? "Erreur lors de la suppression de la réservation");
+        return;
+      }
+
+      setReservationsByAnnouncement((prev) => {
+        const updated = { ...prev };
+        updated[announcementId] = (updated[announcementId] ?? []).filter((r) => r.id !== reservationId);
+        return updated;
+      });
+      setSuccess("Réservation supprimée.");
+    });
   }
 
   function handleMarkFulfilled(id: string) {
@@ -343,6 +374,90 @@ export function MyAnnouncements({ announcements: initial, userId }: Props) {
                       </Link>
                     )}
                   </div>
+
+                  {/* Reservation tracking — owner only */}
+                  {(() => {
+                    const reservations = reservationsByAnnouncement[announcement.id];
+                    if (!reservations || reservations.length === 0) return null;
+                    const isExpanded = expandedReservations.has(announcement.id);
+                    const activeCount = reservations.filter((r) => r.status === "pending" || r.status === "accepted").length;
+                    const totalReserved = reservations
+                      .filter((r) => r.status !== "cancelled")
+                      .reduce((sum, r) => sum + r.quantity, 0);
+
+                    return (
+                      <div className="mt-3 border-t border-outline-variant/10 pt-3">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setExpandedReservations((prev) => {
+                              const next = new Set(prev);
+                              if (next.has(announcement.id)) next.delete(announcement.id);
+                              else next.add(announcement.id);
+                              return next;
+                            });
+                          }}
+                          className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm transition hover:bg-surface-container-high"
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className="material-symbols-outlined text-[16px] text-primary">group</span>
+                            <span className="font-medium text-on-surface">
+                              {totalReserved} réservé{totalReserved !== 1 ? "s" : ""}
+                              {activeCount > 0 && (
+                                <span className="ml-1 text-on-surface-variant">
+                                  ({activeCount} en cours)
+                                </span>
+                              )}
+                            </span>
+                          </div>
+                          <span className={`material-symbols-outlined text-[18px] text-on-surface-variant transition-transform ${isExpanded ? "rotate-180" : ""}`}>
+                            expand_more
+                          </span>
+                        </button>
+                        {isExpanded && (
+                          <div className="mt-2 space-y-1.5 pl-2">
+                            {reservations.map((r) => (
+                              <div key={r.id} className="flex items-center justify-between rounded-lg bg-surface-container-low px-3 py-2 text-sm">
+                                <div className="flex items-center gap-2">
+                                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-container text-[10px] font-semibold text-on-primary-container">
+                                    {r.client_name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? "").join("").slice(0, 2)}
+                                  </div>
+                                  <span className="font-medium text-on-surface">{r.client_name}</span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <span className="text-on-surface-variant">
+                                    {r.quantity} unité{r.quantity > 1 ? "s" : ""}
+                                  </span>
+                                  <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+                                    r.status === "pending" ? "bg-tertiary-container text-on-tertiary-container"
+                                      : r.status === "accepted" ? "bg-secondary-container text-on-secondary-container"
+                                        : r.status === "completed" ? "bg-surface-container-high text-on-surface-variant"
+                                          : "bg-error-container/40 text-on-error-container"
+                                  }`}>
+                                    {r.status === "pending" ? "En attente"
+                                      : r.status === "accepted" ? "Acceptée"
+                                        : r.status === "completed" ? "Terminée"
+                                          : "Annulée"}
+                                  </span>
+                                  {r.status !== "cancelled" && r.status !== "completed" && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteReservation(announcement.id, r.id)}
+                                      disabled={isPending}
+                                      className="ml-1 rounded p-1 text-on-surface-variant transition hover:bg-error-container/30 hover:text-error disabled:opacity-50"
+                                      title="Supprimer cette réservation"
+                                    >
+                                      <span className="material-symbols-outlined text-[16px]">delete</span>
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 {isDeleting && (

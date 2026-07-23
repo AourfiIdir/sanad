@@ -292,12 +292,6 @@ export default async function Home() {
             <a className="border-b-2 border-primary pb-1 text-sm font-semibold text-primary" href="#accueil">
               Accueil
             </a>
-            <a className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="#assistance">
-              Assistance
-            </a>
-            <a className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="#mission">
-              Notre Mission
-            </a>
             <Link
               className="inline-flex items-center gap-2 rounded-full bg-secondary-container px-4 py-2 text-sm font-semibold text-on-secondary-container shadow-[0_8px_18px_rgba(15,82,186,0.08)] transition hover:bg-secondary hover:text-on-secondary"
               href="/announcements"
@@ -316,6 +310,11 @@ export default async function Home() {
             {user && (
               <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/my-announcements">
                 Mes annonces
+              </Link>
+            )}
+            {user && (
+              <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/my-demands">
+                Mes demandes
               </Link>
             )}
           </nav>
@@ -518,8 +517,6 @@ export default async function Home() {
           <div>
             <h5 className="mb-4 font-bold text-primary">Navigation</h5>
             <ul className="space-y-3 text-on-surface-variant">
-              <li><a className="transition-colors hover:text-secondary" href="#assistance">Assistance</a></li>
-              <li><a className="transition-colors hover:text-secondary" href="#mission">Notre Mission</a></li>
               <li><a className="transition-colors hover:text-secondary" href="/publish">Publier</a></li>
             </ul>
           </div>

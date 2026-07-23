@@ -26,6 +26,11 @@ type Conversation = {
     name: string | null;
     city: string | null;
   };
+  reservation: {
+    id: string;
+    quantity: number;
+    status: string;
+  } | null;
 };
 
 type Props = {
@@ -158,6 +163,25 @@ export function ConversationList({ conversations: initial, userId }: Props) {
               <p className="mt-0.5 text-sm text-on-surface-variant">
                 {conv.announcement.product?.name ?? "Annonce"} · {announcementLabel}
               </p>
+
+              {conv.reservation && (
+                <div className="mt-1 flex items-center gap-1.5">
+                  <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                    conv.reservation.status === "pending" ? "bg-tertiary-container text-on-tertiary-container"
+                      : conv.reservation.status === "accepted" ? "bg-secondary-container text-on-secondary-container"
+                        : conv.reservation.status === "completed" ? "bg-surface-container-high text-on-surface-variant"
+                          : "bg-error-container/40 text-on-error-container"
+                  }`}>
+                    {conv.reservation.status === "pending" ? "Réservation en attente"
+                      : conv.reservation.status === "accepted" ? "Réservation acceptée"
+                        : conv.reservation.status === "completed" ? "Réservation terminée"
+                          : "Réservation annulée"}
+                  </span>
+                  <span className="text-[11px] text-on-surface-variant">
+                    · {conv.reservation.quantity} unité{conv.reservation.quantity > 1 ? "s" : ""}
+                  </span>
+                </div>
+              )}
 
               {previewText && (
                 <p className="mt-1 truncate text-sm text-outline">

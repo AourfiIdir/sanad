@@ -75,6 +75,9 @@ export default async function MessagesPage() {
             <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/my-announcements">
               Mes annonces
             </Link>
+            <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/my-demands">
+              Mes demandes
+            </Link>
             <Link className="border-b-2 border-primary pb-1 text-sm font-semibold text-primary" href="/messages">
               Messages
             </Link>

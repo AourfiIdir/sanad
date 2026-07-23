@@ -14,6 +14,7 @@ const navItems = [
   { href: "/announcements", icon: "volunteer_activism", label: "Dons" },
   { href: "/publish", icon: "add_circle", label: "Publier" },
   { href: "/my-announcements", icon: "badge", label: "Annonces" },
+  { href: "/my-demands", icon: "shopping_bag", label: "Demandes" },
   { href: "/messages", icon: "chat", label: "Messages" },
 ] as const;
 

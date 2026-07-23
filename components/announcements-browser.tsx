@@ -239,6 +239,9 @@ export function AnnouncementsBrowser({ announcements, initialTab = "all", initia
             <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/my-announcements">
               Mes annonces
             </Link>
+            <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/my-demands">
+              Mes demandes
+            </Link>
             <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/messages">
               Messages
             </Link>

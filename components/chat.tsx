@@ -86,7 +86,7 @@ export default function Chat({
   const [initialLoadDone, setInitialLoadDone] = useState(false);
 
   const isFulfilled = annStatus === "fulfilled" || annStatus === "expired" || annStatus === "cancelled";
-  const isStockOffer = announcementType === "offer" && stockRemaining != null && stockRemaining > 0;
+  const isStockOffer = (announcementType === "offer" || announcementType === "need") && stockRemaining != null && stockRemaining > 0;
 
   const scrollToBottom = useCallback(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -266,11 +266,18 @@ export default function Chat({
 
       setReservation({ ...reservation, status: newStatus });
 
-      // If cancelled, restore stock locally
-      if (newStatus === "cancelled" && stockRemaining != null) {
-        setStockRemaining(stockRemaining + reservation.quantity);
-        if (annStatus === "fulfilled") {
-          setAnnStatus("active");
+      // Re-fetch actual remaining_quantity from DB
+      if (newStatus === "cancelled" || newStatus === "completed") {
+        const { data: ann } = await supabase
+          .from("conversations")
+          .select("announcement:announcements(remaining_quantity)")
+          .eq("id", conversationId)
+          .single();
+        const annRaw = ann?.announcement as unknown as { remaining_quantity: number | null } | { remaining_quantity: number | null }[] | null;
+        const remaining = Array.isArray(annRaw) ? (annRaw[0]?.remaining_quantity ?? null) : annRaw?.remaining_quantity ?? null;
+        if (remaining != null) {
+          setStockRemaining(remaining);
+          if (remaining > 0) setAnnStatus("active");
         }
       }
     } catch (err) {
@@ -297,12 +304,17 @@ export default function Chat({
         return;
       }
 
-      // Restore stock locally
-      if (stockRemaining != null) {
-        setStockRemaining(stockRemaining + reservation.quantity);
-        if (annStatus === "fulfilled") {
-          setAnnStatus("active");
-        }
+      // Re-fetch actual remaining_quantity from DB
+      const { data: ann } = await supabase
+        .from("conversations")
+        .select("announcement:announcements(remaining_quantity)")
+        .eq("id", conversationId)
+        .single();
+      const annRaw = ann?.announcement as unknown as { remaining_quantity: number | null } | { remaining_quantity: number | null }[] | null;
+      const remaining = Array.isArray(annRaw) ? (annRaw[0]?.remaining_quantity ?? null) : annRaw?.remaining_quantity ?? null;
+      if (remaining != null) {
+        setStockRemaining(remaining);
+        if (remaining > 0) setAnnStatus("active");
       }
       setReservation(null);
     } catch (err) {
@@ -560,22 +572,7 @@ export default function Chat({
             </div>
           )}
 
-          {/* Client actions — can only cancel via update, not delete */}
-          {!isOwner && reservation.status !== "cancelled" && reservation.status !== "completed" && (
-            <div className="mt-3 flex flex-wrap gap-2 border-t border-outline-variant/20 pt-3">
-              <button
-                type="button"
-                onClick={() => updateReservationStatus("cancelled")}
-                disabled={reserving}
-                className="rounded-lg border border-outline-variant px-4 py-2 text-sm font-semibold text-on-surface-variant transition hover:bg-surface-container-high disabled:opacity-50"
-              >
-                Annuler la réservation
-              </button>
-              <p className="w-full text-xs text-on-surface-variant">
-                Pour supprimer cette réservation, contactez le propriétaire.
-              </p>
-            </div>
-          )}
+          {/* Client — no reservation actions */}
         </div>
       )}
 

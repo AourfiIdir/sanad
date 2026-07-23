@@ -117,6 +117,24 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
         product: { name: string } | null;
     };
 
+    // Show error page if announcement is cancelled/expired
+    if (announcement.status === "cancelled" || announcement.status === "expired") {
+        return (
+            <main className="bg-background text-on-background">
+                <div className="mx-auto flex min-h-screen max-w-[1280px] flex-col items-center justify-center px-4 text-center">
+                    <span className="material-symbols-outlined mb-4 text-5xl text-outline">error</span>
+                    <p className="text-lg font-semibold text-on-surface">Annonce indisponible</p>
+                    <p className="mt-2 max-w-md text-on-surface-variant">
+                        Cette annonce a été supprimée ou n&apos;est plus disponible. La conversation n&apos;est plus accessible.
+                    </p>
+                    <Link className="mt-6 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-on-primary" href="/messages">
+                        Retour aux messages
+                    </Link>
+                </div>
+            </main>
+        );
+    }
+
     // Fetch reservation for this conversation
     const { data: reservation } = await supabase
         .from("reservations")
@@ -142,6 +160,9 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
                         </Link>
                         <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/my-announcements">
                             Mes annonces
+                        </Link>
+                        <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/my-demands">
+                            Mes demandes
                         </Link>
                         <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/messages">
                             Messages
