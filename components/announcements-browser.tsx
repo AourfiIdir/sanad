@@ -149,7 +149,6 @@ export function AnnouncementsBrowser({ announcements, initialTab = "all", initia
   const [commune, setCommune] = useState("");
   const [productTypes, setProductTypes] = useState<string[]>([]);
   const [flavors, setFlavors] = useState<string[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(announcements[0]?.id ?? null);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const wilayaOptions = useMemo(
@@ -208,12 +207,6 @@ export function AnnouncementsBrowser({ announcements, initialTab = "all", initia
     });
   }, [announcements, commune, flavors, productTypes, searchTerm, tab, wilaya]);
 
-  const effectiveSelectedId = filteredAnnouncements.some((announcement) => announcement.id === selectedId)
-    ? selectedId
-    : filteredAnnouncements[0]?.id ?? null;
-
-  const selectedAnnouncement = filteredAnnouncements.find((announcement) => announcement.id === effectiveSelectedId) ?? null;
-
   const resetFilters = () => {
     setTab("all");
     setSearchTerm("");
@@ -221,7 +214,6 @@ export function AnnouncementsBrowser({ announcements, initialTab = "all", initia
     setCommune("");
     setProductTypes([]);
     setFlavors([]);
-    setSelectedId(announcements[0]?.id ?? null);
   };
 
   return (
@@ -363,7 +355,7 @@ export function AnnouncementsBrowser({ announcements, initialTab = "all", initia
 
               <button
                 type="button"
-                onClick={() => setSelectedId(filteredAnnouncements[0]?.id ?? null)}
+                onClick={() => setFiltersOpen(false)}
                 className="mt-1 w-full rounded-lg bg-primary py-3 text-sm font-semibold text-white transition hover:opacity-90"
               >
                 Appliquer
@@ -410,71 +402,6 @@ export function AnnouncementsBrowser({ announcements, initialTab = "all", initia
               })}
             </div>
           </div>
-
-          {selectedAnnouncement ? (
-            <div className="mb-6 rounded-[1.25rem] border border-outline-variant/30 bg-surface-container-lowest p-5 shadow-[0_10px_24px_rgba(15,82,186,0.05)]">
-              <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-                <div className="flex items-start gap-4">
-                  <div className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                    <span className="material-symbols-outlined text-[24px]">{getTypeMeta(selectedAnnouncement).icon}</span>
-                  </div>
-                  <div>
-                    <div className="flex flex-wrap gap-2">
-                      <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${getTypeMeta(selectedAnnouncement).badgeClass}`}>
-                        <span className="material-symbols-outlined text-[14px]">{getTypeMeta(selectedAnnouncement).icon}</span>
-                        {getTypeMeta(selectedAnnouncement).label}
-                      </span>
-                      <span className="inline-flex rounded-full bg-secondary-container px-3 py-1 text-xs font-semibold text-on-secondary-container">
-                        {selectedAnnouncement.product?.name ?? "Produit non précisé"}
-                      </span>
-                      <span className="inline-flex rounded-full bg-surface-container-high px-3 py-1 text-xs font-semibold text-on-surface-variant">
-                        {selectedAnnouncement.remaining_quantity != null && selectedAnnouncement.quantity != null
-                          ? `${selectedAnnouncement.remaining_quantity} / ${selectedAnnouncement.quantity} disponible${selectedAnnouncement.remaining_quantity > 1 ? "s" : ""}`
-                          : (selectedAnnouncement.quantity ?? "Quantité non précisée")
-                        }
-                      </span>
-                    </div>
-                    <h2 className="mt-3 text-2xl font-bold text-on-surface">
-                      {selectedAnnouncement.product?.name ?? (selectedAnnouncement.type === "need" ? "Besoin Fortimel" : "Offre de transport")}
-                    </h2>
-                    <p className="mt-2 max-w-3xl text-sm leading-6 text-on-surface-variant md:text-base">
-                      {selectedAnnouncement.message ?? "Aucune description ajoutée pour cette annonce."}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="grid min-w-0 gap-2 text-sm text-on-surface-variant md:text-right">
-                  <div className="flex items-center gap-2 md:justify-end">
-                    
-                    {formatRelativeTime(selectedAnnouncement.created_at)}
-                  </div>
-                  <div className="flex items-center gap-2 md:justify-end">
-                    <span className="material-symbols-outlined text-[18px]">{selectedAnnouncement.type === "offer" ? "flight_takeoff" : "calendar_month"}</span>
-                    {formatTravelDate(selectedAnnouncement.travel_date)}
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                <div className="rounded-xl bg-surface-container-low px-4 py-3">
-                  <p className="text-xs uppercase tracking-[0.14em] text-on-surface-variant">Wilaya</p>
-                  <p className="mt-1 font-semibold text-on-surface">{selectedAnnouncement.wilaya ?? "Non précisée"}</p>
-                </div>
-                <div className="rounded-xl bg-surface-container-low px-4 py-3">
-                  <p className="text-xs uppercase tracking-[0.14em] text-on-surface-variant">Daïra</p>
-                  <p className="mt-1 font-semibold text-on-surface">{selectedAnnouncement.daira ?? "Non précisée"}</p>
-                </div>
-                <div className="rounded-xl bg-surface-container-low px-4 py-3">
-                  <p className="text-xs uppercase tracking-[0.14em] text-on-surface-variant">Auteur</p>
-                  <p className="mt-1 font-semibold text-on-surface">{selectedAnnouncement.user?.name ?? "Anonyme"}</p>
-                </div>
-                <div className="rounded-xl bg-surface-container-low px-4 py-3">
-                  <p className="text-xs uppercase tracking-[0.14em] text-on-surface-variant">Ville</p>
-                  <p className="mt-1 font-semibold text-on-surface">{selectedAnnouncement.user?.city ?? "Non précisée"}</p>
-                </div>
-              </div>
-            </div>
-          ) : null}
 
           {filteredAnnouncements.length ? (
             <div className="grid gap-6 lg:grid-cols-2">

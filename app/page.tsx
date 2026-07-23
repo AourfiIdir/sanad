@@ -298,13 +298,13 @@ export default async function Home() {
               Aide
             </a>
             {user && (
-              <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/my-announcements">
-                Mes annonces
+              <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/messages">
+                Messages
               </Link>
             )}
             {user && (
-              <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/messages">
-                Messages
+              <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/my-announcements">
+                Mes annonces
               </Link>
             )}
           </nav>
