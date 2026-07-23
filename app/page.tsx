@@ -7,6 +7,7 @@ import { LandingAnnouncementSearch } from "@/components/landing-announcement-sea
 import { MobileNav } from "@/components/mobile-nav";
 import Link from "next/link";
 import { createClient } from "@/utils/supabase/server";
+import { resolveProductImageSrc } from "@/lib/product-images";
 
 
 const features = [
@@ -135,7 +136,7 @@ async function AnnouncementsPreviewSection() {
     .from('announcements')
     .select(`
       *,
-      product:products(id, name, photo_path, category)
+      product:products(*)
     `)
     .eq('status', 'active')
     .order('created_at', { ascending: false })
@@ -164,9 +165,19 @@ async function AnnouncementsPreviewSection() {
     product: a.product
       ? {
           ...a.product,
-          imageUrl: a.product.photo_path
-            ? supabase.storage.from("products").getPublicUrl(a.product.photo_path).data.publicUrl
-            : null,
+          imageUrl: (() => {
+            const imageSrc = resolveProductImageSrc(a.product);
+
+            if (!imageSrc) {
+              return null;
+            }
+
+            if (typeof imageSrc === "string") {
+              return imageSrc;
+            }
+
+            return supabase.storage.from(imageSrc.bucket).getPublicUrl(imageSrc.path).data.publicUrl;
+          })(),
         }
       : null,
     user: userMap[a.user_id] ?? null,

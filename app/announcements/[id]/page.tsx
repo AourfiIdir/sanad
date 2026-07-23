@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import { MobileNav } from "@/components/mobile-nav";
+import { resolveProductImageSrc } from "@/lib/product-images";
 
 type AnnouncementDetail = {
   id: string;
@@ -85,7 +86,7 @@ export default async function AnnouncementDetailPage({ params }: { params: Promi
     .from("announcements")
     .select(`
       *,
-      product:products(id, name, photo_path, category)
+      product:products(*)
     `)
     .eq("id", id)
     .single();
@@ -105,9 +106,19 @@ export default async function AnnouncementDetailPage({ params }: { params: Promi
   const product = data.product
     ? {
         ...data.product,
-        imageUrl: data.product.photo_path
-          ? supabase.storage.from("products").getPublicUrl(data.product.photo_path).data.publicUrl
-          : null,
+        imageUrl: (() => {
+          const imageSrc = resolveProductImageSrc(data.product);
+
+          if (!imageSrc) {
+            return null;
+          }
+
+          if (typeof imageSrc === "string") {
+            return imageSrc;
+          }
+
+          return supabase.storage.from(imageSrc.bucket).getPublicUrl(imageSrc.path).data.publicUrl;
+        })(),
       }
     : null;
   const announcement = { ...data, product, user: author ?? null } as AnnouncementDetail;

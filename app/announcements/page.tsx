@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { AnnouncementsBrowser, type AnnouncementPreview } from "@/components/announcements-browser";
 import { createClient } from "@/utils/supabase/server";
+import { resolveProductImageSrc } from "@/lib/product-images";
 
 
 type AnnouncementSearchParams = {
@@ -67,7 +68,7 @@ async function AnnouncementsPageContent({ searchParams }: AnnouncementsPageProps
     .from('announcements')
     .select(`
       *,
-      product:products(id, name, photo_path, category)
+      product:products(*)
     `)
     .order('created_at', { ascending: false });
 
@@ -96,9 +97,19 @@ async function AnnouncementsPageContent({ searchParams }: AnnouncementsPageProps
     product: a.product
       ? {
           ...a.product,
-          imageUrl: a.product.photo_path
-            ? supabase.storage.from("products").getPublicUrl(a.product.photo_path).data.publicUrl
-            : null,
+          imageUrl: (() => {
+            const imageSrc = resolveProductImageSrc(a.product);
+
+            if (!imageSrc) {
+              return null;
+            }
+
+            if (typeof imageSrc === "string") {
+              return imageSrc;
+            }
+
+            return supabase.storage.from(imageSrc.bucket).getPublicUrl(imageSrc.path).data.publicUrl;
+          })(),
         }
       : null,
     user: userMap[a.user_id] ?? null,
