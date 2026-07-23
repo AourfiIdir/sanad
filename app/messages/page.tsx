@@ -15,7 +15,7 @@ export default async function MessagesPage() {
 
   if (!user) {
     return (
-      <main className="bg-background text-on-background pb-20 md:pb-0">
+      <main className="bg-background text-on-background pt-28 md:pt-0">
         <header className="sticky top-0 z-50 border-b border-outline-variant/30 bg-surface/95 shadow-sm">
           <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-4 md:h-20 md:px-6 xl:px-8">
             <Link className="text-xl font-semibold tracking-tight text-primary md:text-2xl" href="/">
@@ -59,7 +59,7 @@ export default async function MessagesPage() {
   }
 
   return (
-    <main className="bg-background text-on-background pb-20 md:pb-0">
+    <main className="bg-background text-on-background pt-28 md:pt-0">
       <header className="sticky top-0 z-50 border-b border-outline-variant/30 bg-surface/95 shadow-sm">
         <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-4 md:h-20 md:px-6 xl:px-8">
           <Link className="text-xl font-semibold tracking-tight text-primary md:text-2xl" href="/">

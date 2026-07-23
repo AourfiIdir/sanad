@@ -265,7 +265,7 @@ export default async function Home() {
   } = await supabase.auth.getUser();
 
   return (
-    <main className="bg-background text-on-background pb-20 md:pb-0">
+    <main className="bg-background text-on-background pt-28 md:pt-0">
       <header className="sticky top-0 z-50 border-b border-outline-variant/30 bg-surface/95 shadow-[0_1px_0_rgba(15,82,186,0.04)] backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-4 md:h-20 md:px-6 xl:px-8">
           <div className="flex items-center gap-3">

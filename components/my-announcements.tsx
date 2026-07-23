@@ -286,10 +286,12 @@ export function MyAnnouncements({ announcements: initial, userId }: Props) {
                             )}
                           </span>
                         )}
-                        <span className="flex items-center gap-1">
-                          <span className="material-symbols-outlined text-[16px]">location_on</span>
-                          {announcement.wilaya ?? "Wilaya à préciser"}
-                          {announcement.daira ? `, ${announcement.daira}` : ""}
+                        <span className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm text-on-surface-variant transition hover:bg-surface-container-high hover:text-primary">
+                          <span className="material-symbols-outlined text-[16px] text-primary">location_on</span>
+                          <span className="font-medium text-on-surface">
+                            {announcement.wilaya ?? "Wilaya à préciser"}
+                            {announcement.daira ? `, ${announcement.daira}` : ""}
+                          </span>
                         </span>
                         <span className="flex items-center gap-1">
                           <span className="material-symbols-outlined text-[16px]">schedule</span>

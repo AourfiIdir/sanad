@@ -116,7 +116,7 @@ export default async function AnnouncementDetailPage({ params }: { params: Promi
   const isOwner = user?.id === data.user_id;
 
   return (
-    <main className="bg-background text-on-background pb-20 md:pb-0">
+    <main className="bg-background text-on-background pt-28 md:pt-0">
       <header className="sticky top-0 z-50 bg-surface shadow-sm">
         <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-4 md:h-20 md:px-6 xl:px-8">
           <Link className="text-xl font-bold text-primary md:text-[32px]" href="/">

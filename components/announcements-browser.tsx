@@ -93,7 +93,7 @@ function getTypeMeta(announcement: AnnouncementPreview) {
       label: "Urgent",
       detail: "Demande de Fortimel",
       badgeClass: "bg-hope-urgent-container text-hope-urgent",
-      icon: "error",
+      icon: "medical_services",
       actionLabel: "Offrir mon aide",
     };
   }
@@ -102,7 +102,7 @@ function getTypeMeta(announcement: AnnouncementPreview) {
     label: "Don Certifié",
     detail: "Offre de transport",
     badgeClass: "bg-hope-verified-container text-hope-verified",
-    icon: "local_shipping",
+    icon: announcement.product?.category === "medicine" ? "medication_liquid" : "local_shipping",
     actionLabel: "Confier un colis",
   };
 }
@@ -225,7 +225,7 @@ export function AnnouncementsBrowser({ announcements, initialTab = "all", initia
   };
 
   return (
-    <main className="bg-background text-on-background pb-20 md:pb-0">
+    <main className="bg-background text-on-background pt-28 md:pt-0">
       <header className="sticky top-0 z-50 border-b border-outline-variant/30 bg-surface/95 shadow-[0_1px_0_rgba(15,82,186,0.04)] backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-4 md:h-20 md:px-6 xl:px-8">
           <div className="flex items-center gap-3">
@@ -257,9 +257,9 @@ export function AnnouncementsBrowser({ announcements, initialTab = "all", initia
 
           <div className="flex items-center gap-2">
             <AuthPanel initialUser={user} variant="header" />
-            <button className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary transition hover:opacity-90 active:scale-[0.98]">
+            <Link href="/publish" className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary transition hover:opacity-90 active:scale-[0.98]">
               Publier
-            </button>
+            </Link>
           </div>
         </div>
       </header>
@@ -420,7 +420,8 @@ export function AnnouncementsBrowser({ announcements, initialTab = "all", initia
                   </div>
                   <div>
                     <div className="flex flex-wrap gap-2">
-                      <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${getTypeMeta(selectedAnnouncement).badgeClass}`}>
+                      <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${getTypeMeta(selectedAnnouncement).badgeClass}`}>
+                        <span className="material-symbols-outlined text-[14px]">{getTypeMeta(selectedAnnouncement).icon}</span>
                         {getTypeMeta(selectedAnnouncement).label}
                       </span>
                       <span className="inline-flex rounded-full bg-secondary-container px-3 py-1 text-xs font-semibold text-on-secondary-container">
@@ -488,28 +489,48 @@ export function AnnouncementsBrowser({ announcements, initialTab = "all", initia
                     className="group overflow-hidden rounded-xl border border-outline-variant/30 bg-surface-container-lowest transition hover:shadow-md"
                   >
                     <Link href={detailHref} className="block p-5">
-                      <div className="mb-2 flex items-center gap-2">
-                        <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${meta.badgeClass}`}>
+                      <div className="mb-3 flex items-start justify-between gap-3">
+                        <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${meta.badgeClass}`}>
+                          <span className="material-symbols-outlined text-[14px]">{meta.icon}</span>
                           {announcement.type === "need" ? "Demande" : "Offre"}
                         </span>
                         {announcement.remaining_quantity != null && announcement.remaining_quantity === 0 && (
                           <span className="rounded-full bg-error-container/40 px-2.5 py-0.5 text-xs font-semibold text-on-error-container">Réservé</span>
                         )}
+                        <span className="shrink-0 text-xs text-on-surface-variant">{formatTravelDate(announcement.travel_date)}</span>
                       </div>
 
                       <h3 className="text-lg font-bold text-on-surface">
                         {announcement.product?.name ?? (announcement.type === "need" ? "Besoin Fortimel" : "Offre de transport")}
                       </h3>
 
-                      <div className="mt-2 flex items-center gap-1.5 text-sm text-on-surface-variant">
-                       
-                        {announcement.wilaya ?? "Wilaya à préciser"}
-                        {announcement.daira ? `, ${announcement.daira}` : ""}
+                      <div className="mt-3 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm text-on-surface-variant transition hover:bg-surface-container-high hover:text-primary">
+                        <span className="material-symbols-outlined text-[16px] text-primary">location_on</span>
+                        <span className="font-medium text-on-surface">
+                          {announcement.wilaya ?? "Wilaya à préciser"}
+                          {announcement.daira ? `, ${announcement.daira}` : ""}
+                        </span>
                       </div>
 
-                      <div className="mt-3 flex items-center justify-between border-t border-outline-variant/10 pt-3">
+                      <div className="mt-2 flex items-center gap-1.5 text-sm">
+                        <span className={`material-symbols-outlined text-[16px] ${announcement.remaining_quantity === 0 ? "text-error" : "text-primary"}`}>
+                          {announcement.remaining_quantity === 0 ? "inventory_2" : "inventory"}
+                        </span>
+                        <span className={announcement.remaining_quantity === 0 ? "font-semibold text-error" : "text-on-surface-variant"}>
+                          {announcement.remaining_quantity === 0
+                            ? "Entièrement réservé"
+                            : announcement.remaining_quantity != null && announcement.quantity != null
+                              ? `${announcement.remaining_quantity} / ${announcement.quantity} disponible${announcement.remaining_quantity > 1 ? "s" : ""}`
+                              : announcement.quantity ?? "Quantité non précisée"
+                          }
+                        </span>
+                      </div>
+
+                      <div className="mt-4 flex items-center justify-between border-t border-outline-variant/10 pt-3">
                         <span className="text-sm text-on-surface-variant">{authorName}</span>
-                        <span className="text-xs text-on-surface-variant">{formatRelativeTime(announcement.created_at)}</span>
+                        <span className="text-sm font-semibold text-primary group-hover:underline">
+                          Voir l&apos;annonce →
+                        </span>
                       </div>
                     </Link>
                   </article>
@@ -561,7 +582,7 @@ export function AnnouncementsBrowser({ announcements, initialTab = "all", initia
             <ul className="space-y-3 text-on-surface-variant">
               <li><Link className="transition-colors hover:text-secondary" href="/">Accueil</Link></li>
               <li><Link className="transition-colors hover:text-secondary" href="/announcements">Annonces Fortimel</Link></li>
-              <li><a className="transition-colors hover:text-secondary" href="#">Publier</a></li>
+              <li><a className="transition-colors hover:text-secondary" href="/publish">Publier</a></li>
             </ul>
           </div>
 

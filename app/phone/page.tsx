@@ -36,7 +36,7 @@ export default async function PhonePage(props: { searchParams?: PhonePageSearchP
   }
 
   return (
-    <main className="bg-surface text-on-surface selection:bg-secondary-container pb-20 md:pb-0">
+    <main className="bg-surface text-on-surface selection:bg-secondary-container pt-28 md:pt-0">
       <header className="sticky top-0 z-50 bg-surface shadow-sm">
         <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-4 md:h-20 md:px-6 xl:px-8">
           <Link className="text-xl font-bold text-primary md:text-[32px]" href="/">
