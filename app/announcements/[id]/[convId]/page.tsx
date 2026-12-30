@@ -1,8 +1,11 @@
+import { ReportButton } from "@/components/report-button";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import { MobileNav } from "@/components/mobile-nav";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
 import Chat from "@/components/chat";
 
 export default async function ConversationPage({ params }: { params: Promise<{ id: string; convId: string }> | { id: string; convId: string } }) {
@@ -18,7 +21,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
                 <div className="mx-auto flex min-h-screen max-w-[1280px] flex-col items-center justify-center px-4 text-center">
                     <span className="material-symbols-outlined mb-4 text-5xl text-outline">lock</span>
                     <p className="text-on-surface-variant">Vous devez être connecté pour accéder à cette conversation.</p>
-                    <Link className="mt-4 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-on-primary" href="/">
+                    <Link className="mt-4 rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-on-primary" href="/">
                         Retour à l&apos;accueil
                     </Link>
                 </div>
@@ -41,7 +44,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
                     {convErr?.message && (
                         <p className="mt-2 text-xs text-on-surface-variant/80">Détail: {convErr.message}</p>
                     )}
-                    <Link className="mt-4 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-on-primary" href="/messages">
+                    <Link className="mt-4 rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-on-primary" href="/messages">
                         Ouvrir mes messages
                     </Link>
                 </div>
@@ -59,7 +62,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
                 <div className="mx-auto flex min-h-screen max-w-[1280px] flex-col items-center justify-center px-4 text-center">
                     <span className="material-symbols-outlined mb-4 text-5xl text-outline">block</span>
                     <p className="text-on-surface-variant">Vous n&apos;avez pas accès à cette conversation.</p>
-                    <Link className="mt-4 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-on-primary" href="/messages">
+                    <Link className="mt-4 rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-on-primary" href="/messages">
                         Voir mes conversations
                     </Link>
                 </div>
@@ -93,7 +96,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
                     {announcementErr?.message && (
                         <p className="mt-2 text-xs text-on-surface-variant/80">Détail: {announcementErr.message}</p>
                     )}
-                    <Link className="mt-4 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-on-primary" href="/messages">
+                    <Link className="mt-4 rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-on-primary" href="/messages">
                         Ouvrir mes messages
                     </Link>
                 </div>
@@ -127,7 +130,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
                     <p className="mt-2 max-w-md text-on-surface-variant">
                         Cette annonce a été supprimée ou n&apos;est plus disponible. La conversation n&apos;est plus accessible.
                     </p>
-                    <Link className="mt-6 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-on-primary" href="/messages">
+                    <Link className="mt-6 rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-on-primary" href="/messages">
                         Retour aux messages
                     </Link>
                 </div>
@@ -145,38 +148,10 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
         .maybeSingle();
 
     return (
-        <main className="bg-background text-on-background pt-28 md:pt-0">
-            <header className="sticky top-0 z-50 border-b border-outline-variant/30 bg-surface/95 shadow-sm">
-                <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-4 md:h-20 md:px-6 xl:px-8">
-                    <Link className="text-xl font-semibold tracking-tight text-primary md:text-2xl" href="/">
-                        L&apos;Escale Médicale
-                    </Link>
-                    <nav className="hidden items-center gap-8 md:flex">
-                        <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/">
-                            Accueil
-                        </Link>
-                        <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/announcements">
-                            Dons
-                        </Link>
-                        <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/my-announcements">
-                            Mes annonces
-                        </Link>
-                        <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/my-demands">
-                            Mes demandes
-                        </Link>
-                        <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/messages">
-                            Messages
-                        </Link>
-                    </nav>
-                    <div className="flex items-center gap-2">
-                        <Link className="hidden rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary transition hover:opacity-90 md:inline-flex" href="/publish">
-                            Publier
-                        </Link>
-                    </div>
-                </div>
-            </header>
+        <main className="flex min-h-screen flex-col pb-16 lg:pb-0">
+            <SiteHeader user={user} />
 
-            <div className="mx-auto max-w-[1280px] px-4 py-6 md:px-6 xl:px-8">
+            <div className="mx-auto w-full max-w-[1280px] px-4 py-6 md:px-6 xl:px-8">
                 <div className="mb-4">
                     <Link className="inline-flex items-center gap-1.5 text-sm font-semibold text-on-surface-variant transition-colors hover:text-primary" href={`/announcements/${id}`}>
                         <span className="material-symbols-outlined text-lg">arrow_back</span>
@@ -193,8 +168,11 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
                             <span className="text-sm font-medium text-on-surface-variant">
                                 {announcement.product?.name ?? "Annonce"}
                             </span>
+                            <div className="ml-auto">
+                                <ReportButton conversationId={convId} signedIn />
+                            </div>
                         </div>
-                        <h1 className="text-xl font-semibold text-primary">Conversation avec {otherName}</h1>
+                        <h1 className="text-xl font-semibold text-on-surface">Conversation avec {otherName}</h1>
                         {announcement.remaining_quantity != null && announcement.quantity != null && (
                             <p className="mt-1 text-sm text-on-surface-variant">
                                 Stock : {announcement.remaining_quantity} / {announcement.quantity} disponible{(announcement.remaining_quantity ?? 0) > 1 ? "s" : ""}
@@ -215,23 +193,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
                     />
                 </div>
             </div>
-
-            <footer className="border-t border-outline-variant bg-surface-container-highest">
-                <div className="mx-auto flex max-w-[1280px] flex-col items-center justify-between gap-4 px-4 py-6 md:flex-row md:px-6 xl:px-8">
-                    <div className="flex flex-col items-center gap-2 md:items-start">
-                        <span className="text-xl font-bold text-primary">L&apos;Escale Médicale</span>
-                        <p className="text-sm text-on-surface-variant">© 2024 L&apos;Escale Médicale. Solidarité Fortimel Algérie.</p>
-                    </div>
-                    <div className="flex gap-4 text-sm">
-                        <Link className="transition-colors hover:text-secondary" href="/announcements">
-                            Retour aux annonces
-                        </Link>
-                        <Link className="transition-colors hover:text-secondary" href="/publish">
-                            Publier
-                        </Link>
-                    </div>
-                </div>
-            </footer>
+            <SiteFooter />
             <MobileNav user={user} />
         </main>
     );

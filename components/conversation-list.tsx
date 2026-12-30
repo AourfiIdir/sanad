@@ -85,9 +85,17 @@ export function ConversationList({ conversations: initial, userId }: Props) {
           const newMsg = payload.new as {
             conversation_id: string;
             content: string;
+            message_type: string;
             created_at: string;
             sender_id: string;
           };
+          // Same wording as the update_conversation_last_message() trigger.
+          const preview =
+            newMsg.message_type === "phone_share"
+              ? "📞 Numéro de téléphone partagé"
+              : newMsg.message_type === "reservation"
+                ? `✅ Réservation de ${newMsg.content.split("|")[0]} unité(s)`
+                : newMsg.content;
 
           setConversations((prev) => {
             const idx = prev.findIndex((c) => c.id === newMsg.conversation_id);
@@ -95,7 +103,7 @@ export function ConversationList({ conversations: initial, userId }: Props) {
               const updated = [...prev];
               const conv = { ...updated[idx] };
               conv.last_message_at = newMsg.created_at;
-              conv.last_message_preview = newMsg.content;
+              conv.last_message_preview = preview;
               updated.splice(idx, 1);
               updated.unshift(conv);
               return updated;
@@ -115,13 +123,13 @@ export function ConversationList({ conversations: initial, userId }: Props) {
 
   if (conversations.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-outline-variant/40 bg-surface-container-lowest px-6 py-16 text-center">
+      <div className="rounded-xl border border-solid border-outline-variant/60 bg-surface-container-lowest px-6 py-16 text-center">
         <span className="material-symbols-outlined mb-3 block text-5xl text-outline">chat</span>
-        <p className="text-lg font-semibold text-primary">Aucune conversation pour le moment</p>
+        <p className="text-lg font-semibold text-on-surface">Aucune conversation pour le moment</p>
         <p className="mx-auto mt-2 max-w-md text-base text-on-surface-variant">
           Les conversations apparaîtront ici lorsque vous contacterez un membre ou que quelqu&apos;un vous contactera à propos d&apos;une annonce.
         </p>
-        <Link className="mt-6 inline-flex rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-on-primary transition hover:opacity-90" href="/announcements">
+        <Link className="mt-6 inline-flex rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover" href="/announcements">
           Voir les annonces
         </Link>
       </div>
@@ -142,7 +150,7 @@ export function ConversationList({ conversations: initial, userId }: Props) {
           <Link
             key={conv.id}
             href={`/messages/${conv.id}`}
-            className="group flex items-center gap-4 rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-4 transition hover:shadow-md md:p-5"
+            className="group flex items-center gap-4 rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-4 transition hover:shadow-md md:p-5"
           >
             <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-sm font-bold text-primary md:h-14 md:w-14 md:text-lg">
               {getInitials(conv.other_participant.name ?? "?")}

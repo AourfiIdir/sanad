@@ -1,8 +1,11 @@
+import { ReportButton } from "@/components/report-button";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import { MobileNav } from "@/components/mobile-nav";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
 import Chat from "@/components/chat";
 
 export default async function MessagesThreadPage({ params }: { params: Promise<{ convId: string }> }) {
@@ -56,24 +59,19 @@ export default async function MessagesThreadPage({ params }: { params: Promise<{
   // Show error page if announcement is cancelled/expired
   if (announcement.status === "cancelled" || announcement.status === "expired") {
     return (
-      <main className="bg-background text-on-background pt-28 md:pt-0">
-        <header className="sticky top-0 z-50 border-b border-outline-variant/30 bg-surface/95 shadow-sm">
-          <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-4 md:h-20 md:px-6 xl:px-8">
-            <Link className="text-xl font-semibold tracking-tight text-primary md:text-2xl" href="/">
-              L&apos;Escale Médicale
-            </Link>
-          </div>
-        </header>
-        <div className="mx-auto flex max-w-[1280px] flex-col items-center justify-center px-4 py-20 text-center">
+      <main className="flex min-h-screen flex-col pb-16 lg:pb-0">
+        <SiteHeader user={user} />
+        <div className="mx-auto w-full flex max-w-[1280px] flex-col items-center justify-center px-4 py-20 text-center">
           <span className="material-symbols-outlined mb-4 text-5xl text-outline">error</span>
           <p className="text-lg font-semibold text-on-surface">Annonce indisponible</p>
           <p className="mt-2 max-w-md text-on-surface-variant">
             Cette annonce a été supprimée ou n&apos;est plus disponible. La conversation n&apos;est plus accessible.
           </p>
-          <Link className="mt-6 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-on-primary" href="/messages">
+          <Link className="mt-6 rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-on-primary" href="/messages">
             Retour aux messages
           </Link>
         </div>
+        <SiteFooter />
         <MobileNav user={user} />
       </main>
     );
@@ -89,38 +87,10 @@ export default async function MessagesThreadPage({ params }: { params: Promise<{
     .maybeSingle();
 
   return (
-    <main className="bg-background text-on-background pt-28 md:pt-0">
-      <header className="sticky top-0 z-50 border-b border-outline-variant/30 bg-surface/95 shadow-sm">
-        <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-4 md:h-20 md:px-6 xl:px-8">
-          <Link className="text-xl font-semibold tracking-tight text-primary md:text-2xl" href="/">
-            L&apos;Escale Médicale
-          </Link>
-          <nav className="hidden items-center gap-8 md:flex">
-            <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/">
-              Accueil
-            </Link>
-            <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/announcements">
-              Dons
-            </Link>
-            <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/my-announcements">
-              Mes annonces
-            </Link>
-            <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/my-demands">
-              Mes demandes
-            </Link>
-            <Link className="border-b-2 border-primary pb-1 text-sm font-semibold text-primary" href="/messages">
-              Messages
-            </Link>
-          </nav>
-          <div className="flex items-center gap-2">
-            <Link className="hidden rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary transition hover:opacity-90 md:inline-flex" href="/publish">
-              Publier
-            </Link>
-          </div>
-        </div>
-      </header>
+    <main className="flex min-h-screen flex-col pb-16 lg:pb-0">
+      <SiteHeader user={user} />
 
-      <div className="mx-auto max-w-[1280px] px-4 py-6 md:px-6 xl:px-8">
+      <div className="mx-auto w-full max-w-[1280px] px-4 py-6 md:px-6 xl:px-8">
         <div className="mb-4">
           <Link className="inline-flex items-center gap-1.5 text-sm font-semibold text-on-surface-variant transition-colors hover:text-primary" href="/messages">
             <span className="material-symbols-outlined text-lg">arrow_back</span>
@@ -135,10 +105,13 @@ export default async function MessagesThreadPage({ params }: { params: Promise<{
                 {getInitials(otherName)}
               </div>
               <div>
-                <h1 className="text-xl font-semibold text-primary">{otherName}</h1>
+                <h1 className="text-xl font-semibold text-on-surface">{otherName}</h1>
                 {otherCity && (
                   <p className="text-sm text-on-surface-variant">{otherCity}</p>
                 )}
+              </div>
+              <div className="ml-auto">
+                <ReportButton conversationId={convId} signedIn />
               </div>
             </div>
 
@@ -175,23 +148,7 @@ export default async function MessagesThreadPage({ params }: { params: Promise<{
           />
         </div>
       </div>
-
-      <footer className="border-t border-outline-variant bg-surface-container-highest">
-        <div className="mx-auto flex max-w-[1280px] flex-col items-center justify-between gap-4 px-4 py-6 md:flex-row md:px-6 xl:px-8">
-          <div className="flex flex-col items-center gap-2 md:items-start">
-            <span className="text-xl font-bold text-primary">L&apos;Escale Médicale</span>
-            <p className="text-sm text-on-surface-variant">© 2024 L&apos;Escale Médicale. Solidarité Fortimel Algérie.</p>
-          </div>
-          <div className="flex gap-4 text-sm">
-            <Link className="transition-colors hover:text-secondary" href="/announcements">
-              Retour aux annonces
-            </Link>
-            <Link className="transition-colors hover:text-secondary" href="/publish">
-              Publier
-            </Link>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
       <MobileNav user={user} />
     </main>
   );

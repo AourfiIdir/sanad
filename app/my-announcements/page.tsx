@@ -1,7 +1,9 @@
 import { cookies } from "next/headers";
-import Link from "next/link";
 import { createClient } from "@/utils/supabase/server";
 import { MobileNav } from "@/components/mobile-nav";
+import { SignInPrompt } from "@/components/sign-in-prompt";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
 import { MyAnnouncements } from "@/components/my-announcements";
 
 export default async function MyAnnouncementsPage() {
@@ -13,39 +15,7 @@ export default async function MyAnnouncementsPage() {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return (
-      <main className="bg-background text-on-background pt-28 md:pt-0">
-        <header className="sticky top-0 z-50 border-b border-outline-variant/30 bg-surface/95 shadow-sm">
-          <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-4 md:h-20 md:px-6 xl:px-8">
-            <Link className="text-xl font-semibold tracking-tight text-primary md:text-2xl" href="/">
-              L&apos;Escale Médicale
-            </Link>
-            <nav className="hidden items-center gap-8 md:flex">
-              <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/">
-                Accueil
-              </Link>
-              <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/announcements">
-                Dons
-              </Link>
-              <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/messages">
-                Messages
-              </Link>
-            </nav>
-            <Link className="hidden rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary transition hover:opacity-90 md:inline-flex" href="/">
-              Retour
-            </Link>
-          </div>
-        </header>
-        <div className="mx-auto flex max-w-[1280px] flex-col items-center justify-center px-4 py-20 text-center">
-          <span className="material-symbols-outlined mb-4 text-5xl text-outline">campaign</span>
-          <p className="text-lg text-on-surface-variant">Connectez-vous pour voir vos annonces.</p>
-          <Link className="mt-4 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-on-primary" href="/">
-            Retour à l&apos;accueil
-          </Link>
-        </div>
-        <MobileNav user={null} />
-      </main>
-    );
+    return <SignInPrompt title="Connectez-vous pour voir vos annonces" />;
   }
 
   let announcements: Array<{
@@ -61,7 +31,7 @@ export default async function MyAnnouncementsPage() {
     created_at: string;
     product: { id: string; name: string } | null;
   }> = [];
-  let reservationsByAnnouncement: Record<string, Array<{
+  const reservationsByAnnouncement: Record<string, Array<{
     id: string;
     quantity: number;
     status: string;
@@ -81,9 +51,10 @@ export default async function MyAnnouncementsPage() {
       throw error;
     }
 
-    announcements = (data ?? []).map((a: any) => ({
+    announcements = (data ?? []).map((a) => ({
       ...a,
-      product: Array.isArray(a.product) ? a.product[0] ?? null : a.product ?? null,
+      // supabase-js types to-one embeds as arrays; at runtime it is an object
+      product: (Array.isArray(a.product) ? a.product[0] ?? null : a.product ?? null) as { id: string; name: string } | null,
     }));
 
     // Fetch reservations for all user's announcements
@@ -109,7 +80,9 @@ export default async function MyAnnouncementsPage() {
           .select("id, name")
           .in("id", clientIds);
 
-        const clientMap = new Map((clients ?? []).map((c: any) => [c.id, c.name ?? "Utilisateur"]));
+        const clientMap = new Map<string, string>(
+          (clients ?? []).map((c: { id: string; name: string | null }) => [c.id, c.name ?? "Utilisateur"]),
+        );
         const convToAnn = new Map(convs.map((c) => [c.id, c.announcement_id]));
 
         for (const r of resRows ?? []) {
@@ -132,40 +105,12 @@ export default async function MyAnnouncementsPage() {
   }
 
   return (
-    <main className="bg-background text-on-background pt-28 md:pt-0">
-      <header className="sticky top-0 z-50 border-b border-outline-variant/30 bg-surface/95 shadow-sm">
-        <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-4 md:h-20 md:px-6 xl:px-8">
-          <Link className="text-xl font-semibold tracking-tight text-primary md:text-2xl" href="/">
-            L&apos;Escale Médicale
-          </Link>
-          <nav className="hidden items-center gap-8 md:flex">
-            <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/">
-              Accueil
-            </Link>
-            <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/announcements">
-              Dons
-            </Link>
-            <Link className="border-b-2 border-primary pb-1 text-sm font-semibold text-primary" href="/my-announcements">
-              Mes annonces
-            </Link>
-            <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/my-demands">
-              Mes demandes
-            </Link>
-            <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/messages">
-              Messages
-            </Link>
-          </nav>
-          <div className="flex items-center gap-2">
-            <Link className="hidden rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary transition hover:opacity-90 md:inline-flex" href="/publish">
-              Publier
-            </Link>
-          </div>
-        </div>
-      </header>
+    <main className="flex min-h-screen flex-col pb-16 lg:pb-0">
+      <SiteHeader user={user} />
 
-      <div className="mx-auto max-w-[1280px] px-4 py-8 md:px-6 xl:px-8">
+      <div className="mx-auto w-full max-w-[1280px] px-4 py-8 md:px-6 xl:px-8">
         <div className="mb-6">
-          <h1 className="text-3xl font-semibold text-primary md:text-[32px] md:leading-10">Mes annonces</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-on-surface md:text-4xl">Mes annonces</h1>
           <p className="mt-1 text-base text-on-surface-variant md:text-lg">Gérez vos annonces publiées.</p>
         </div>
 
@@ -175,9 +120,10 @@ export default async function MyAnnouncementsPage() {
             <p className="text-error">{fetchError}</p>
           </div>
         ) : (
-          <MyAnnouncements announcements={announcements} userId={user.id} reservationsByAnnouncement={reservationsByAnnouncement} />
+          <MyAnnouncements announcements={announcements} reservationsByAnnouncement={reservationsByAnnouncement} />
         )}
       </div>
+      <SiteFooter />
       <MobileNav user={user} />
     </main>
   );

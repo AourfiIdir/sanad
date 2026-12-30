@@ -20,7 +20,6 @@ type Announcement = {
 
 type Props = {
   announcements: Announcement[];
-  userId: string;
   reservationsByAnnouncement?: Record<string, Array<{
     id: string;
     quantity: number;
@@ -53,7 +52,7 @@ function formatRelativeTime(value: string) {
   return `Il y a ${diffDays}j`;
 }
 
-export function MyAnnouncements({ announcements: initial, userId, reservationsByAnnouncement: initialReservations = {} }: Props) {
+export function MyAnnouncements({ announcements: initial, reservationsByAnnouncement: initialReservations = {} }: Props) {
   const [announcements, setAnnouncements] = useState(initial);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -231,14 +230,14 @@ export function MyAnnouncements({ announcements: initial, userId, reservationsBy
 
   if (announcements.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-outline-variant/40 bg-surface-container-lowest px-6 py-16 text-center">
+      <div className="rounded-xl border border-solid border-outline-variant/60 bg-surface-container-lowest px-6 py-16 text-center">
         <span className="material-symbols-outlined mb-3 block text-5xl text-outline">campaign</span>
-        <p className="text-lg font-semibold text-primary">Aucune annonce publiée</p>
+        <p className="text-lg font-semibold text-on-surface">Aucune annonce publiée</p>
         <p className="mx-auto mt-2 max-w-md text-base text-on-surface-variant">
           Vous n&apos;avez pas encore publié d&apos;annonce. Commencez dès maintenant !
         </p>
         <a
-          className="mt-6 inline-flex rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-on-primary transition hover:opacity-90"
+          className="mt-6 inline-flex rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover"
           href="/publish"
         >
           Publier une annonce
@@ -274,7 +273,7 @@ export function MyAnnouncements({ announcements: initial, userId, reservationsBy
         return (
           <div
             key={announcement.id}
-            className="overflow-hidden rounded-xl border border-outline-variant/30 bg-surface-container-lowest"
+            className="overflow-hidden rounded-xl border border-outline-variant/60 bg-surface-container-lowest"
           >
             {isEditing ? (
               <EditForm
@@ -332,7 +331,7 @@ export function MyAnnouncements({ announcements: initial, userId, reservationsBy
                     </div>
                   </div>
 
-                  <div className="mt-4 flex flex-wrap gap-2 border-t border-outline-variant/10 pt-3">
+                  <div className="mt-4 flex flex-wrap gap-2 border-t border-outline-variant/60 pt-3">
                     {announcement.status === "active" && (
                       <>
                         <button
@@ -386,7 +385,7 @@ export function MyAnnouncements({ announcements: initial, userId, reservationsBy
                       .reduce((sum, r) => sum + r.quantity, 0);
 
                     return (
-                      <div className="mt-3 border-t border-outline-variant/10 pt-3">
+                      <div className="mt-3 border-t border-outline-variant/60 pt-3">
                         <button
                           type="button"
                           onClick={() => {
@@ -592,7 +591,7 @@ function EditForm({
         <button
           type="submit"
           disabled={isPending}
-          className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary transition hover:opacity-90 disabled:opacity-50"
+          className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover disabled:opacity-50"
         >
           {isPending ? "..." : "Enregistrer"}
         </button>

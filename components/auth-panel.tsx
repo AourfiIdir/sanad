@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/utils/supabase/client";
 
@@ -8,9 +10,11 @@ type AuthPanelProps = {
   initialUser: User | null;
   variant?: "card" | "header";
   className?: string;
+  title?: string;
 };
 
-export function AuthPanel({ initialUser, variant = "card", className }: AuthPanelProps) {
+export function AuthPanel({ initialUser, variant = "card", className, title }: AuthPanelProps) {
+  const router = useRouter();
   const [supabase] = useState(() => createClient());
   const [user, setUser] = useState<User | null>(initialUser);
   const [error, setError] = useState<string | null>(null);
@@ -34,7 +38,8 @@ export function AuthPanel({ initialUser, variant = "card", className }: AuthPane
         return;
       }
 
-      if (error) {
+      // "No session" is the normal state for a visitor, not an error to show.
+      if (error && error.name !== "AuthSessionMissingError") {
         setError(error.message);
         return;
       }
@@ -89,6 +94,7 @@ export function AuthPanel({ initialUser, variant = "card", className }: AuthPane
     }
 
     setUser(null);
+    router.refresh();
   };
 
   const onPrimaryAction = user ? signOut : signInWithGoogle;
@@ -100,9 +106,17 @@ export function AuthPanel({ initialUser, variant = "card", className }: AuthPane
           type="button"
           onClick={onPrimaryAction}
           disabled={isPending}
-          className="inline-flex h-10 items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+          aria-label={user ? "Se déconnecter" : undefined}
+          className="inline-flex h-10 min-w-10 items-center justify-center whitespace-nowrap rounded-lg border border-outline-variant bg-surface px-2 sm:px-4 text-sm font-semibold text-on-surface transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {user ? "Se déconnecter" : "Se connecter"}
+          {user ? (
+            <>
+              <span aria-hidden="true" className="material-symbols-outlined text-[20px] sm:hidden">logout</span>
+              <span className="hidden sm:inline">Se déconnecter</span>
+            </>
+          ) : (
+            "Se connecter"
+          )}
         </button>
         {error ? (
           <p className="mt-2 max-w-56 text-right text-xs leading-5 text-error">
@@ -114,62 +128,39 @@ export function AuthPanel({ initialUser, variant = "card", className }: AuthPane
   }
 
   return (
-    <div className={`w-full max-w-md rounded-[1.5rem] border border-outline-variant/30 bg-surface-container-lowest p-6 shadow-[0_10px_24px_rgba(15,82,186,0.05)] sm:p-8 ${className ?? ""}`}>
-      <div className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.24em] text-on-surface-variant">
-          Authentification
-        </p>
-        <h2 className="text-2xl font-semibold tracking-tight text-on-surface">
-          {user ? "Vous êtes connecté" : "Connectez-vous pour continuer"}
-        </h2>
-        <p className="text-sm leading-6 text-on-surface-variant">
-          {user
-            ? "Votre session est active et prête pour une utilisation."
-            : "Connectez votre compte Google pour accéder à toutes les fonctionnalités."}
-        </p>
-      </div>
-
-      <div className="mt-6 rounded-2xl bg-surface-container-low p-4 text-sm text-on-surface">
-        {user ? (
-          <div className="space-y-2">
-            <p className="font-medium text-on-surface">{user.email ?? user.id}</p>
-            <p>Fournisseur : {user.app_metadata.provider ?? "google"}</p>
-          </div>
-        ) : (
-          <p>Aucune session active.</p>
-        )}
-      </div>
+    <div className={`w-full max-w-md rounded-2xl border border-outline-variant/60 bg-surface p-6 sm:p-8 ${className ?? ""}`}>
+      <h1 className="text-2xl font-bold tracking-tight text-on-surface">
+        {user ? "Vous êtes connecté" : title ?? "Connectez-vous pour continuer"}
+      </h1>
+      <p className="mt-2 leading-7 text-on-surface-variant">
+        {user
+          ? user.email ?? "Votre session est active."
+          : "Utilisez votre compte Google. Votre e-mail et votre numéro ne sont jamais affichés publiquement."}
+      </p>
 
       {error ? (
-        <p className="mt-4 rounded-2xl border border-error-container bg-error-container px-4 py-3 text-sm text-on-error-container">
+        <p role="alert" className="mt-4 rounded-lg bg-error-container px-4 py-3 text-sm text-on-error-container">
           {error}
         </p>
       ) : null}
 
-      <div className="mt-6 flex flex-col gap-3">
-        {user ? (
-          <button
-            type="button"
-            onClick={onPrimaryAction}
-            disabled={isPending}
-            className="inline-flex h-12 items-center justify-center rounded-full bg-slate-950 px-5 text-sm font-medium text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            Se déconnecter
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={signInWithGoogle}
-            disabled={isPending}
-            className="inline-flex h-12 items-center justify-center rounded-full bg-slate-950 px-5 text-sm font-medium text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            Continuer avec Google
-          </button>
-        )}
-        <p className="text-xs leading-5 text-on-surface-variant">
-          Redirection via : /auth/callback.
+      <button
+        type="button"
+        onClick={onPrimaryAction}
+        disabled={isPending}
+        className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-lg bg-primary px-5 font-semibold text-on-primary transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        {user ? "Se déconnecter" : "Continuer avec Google"}
+      </button>
+
+      {!user ? (
+        <p className="mt-4 text-sm leading-6 text-on-surface-variant">
+          En continuant, vous acceptez les{" "}
+          <Link className="font-semibold text-primary underline underline-offset-4" href="/mentions-legales#regles">règles d&apos;utilisation</Link>{" "}
+          et la{" "}
+          <Link className="font-semibold text-primary underline underline-offset-4" href="/confidentialite">politique de confidentialité</Link>.
         </p>
-      </div>
+      ) : null}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
@@ -184,7 +185,7 @@ export function PublishAnnouncementForm({ initialIntent = "offer", initialUser }
   };
 
   return (
-    <form className="space-y-5 rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-5 shadow-sm md:p-8" onSubmit={handleSubmit}>
+    <form className="space-y-5 rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-5 md:p-8" onSubmit={handleSubmit}>
       <div className="grid grid-cols-2 gap-4">
         {(["offer", "need"] as PublishIntent[]).map((intent) => {
           const active = formState.intent === intent;
@@ -199,15 +200,17 @@ export function PublishAnnouncementForm({ initialIntent = "offer", initialUser }
                 type="radio"
                 value={intent}
               />
-              <div className={`flex flex-col items-center rounded-xl border-2 p-5 text-center transition-all ${
+              <div className={`flex h-full flex-col items-center rounded-xl border-2 p-5 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary/55 text-center transition-all ${
                 active
                   ? intent === "offer"
-                    ? "border-secondary bg-secondary-container/10"
-                    : "border-primary bg-primary-container/10"
+                    ? "border-primary bg-primary-container/50"
+                    : "border-hope-urgent bg-hope-urgent-container/50"
                   : "border-outline-variant hover:border-secondary/50"
               }`}>
-                
-                <span className="text-sm font-semibold text-on-surface">{intentLabels[intent]}</span>
+                <span aria-hidden="true" className={`material-symbols-outlined mb-2 text-[28px] ${intent === "offer" ? "text-primary" : "text-hope-urgent"}`}>
+                  {intent === "offer" ? "volunteer_activism" : "favorite"}
+                </span>
+                <span className="font-semibold text-on-surface">{intentLabels[intent]}</span>
               </div>
             </label>
           );
@@ -324,8 +327,8 @@ export function PublishAnnouncementForm({ initialIntent = "offer", initialUser }
         </label>
       </div>
 
-      <label className="space-y-2">
-        <span className="block text-sm font-semibold text-on-surface-variant">Description libre (Détails, urgence, contact additionnel...)</span>
+      <label className="block space-y-2">
+        <span className="block text-sm font-semibold text-on-surface-variant">Description libre (détails, urgence...)</span>
         <textarea
           className="min-h-28 w-full rounded-lg border border-outline-variant bg-surface p-4"
           placeholder="Précisez ici toute information utile pour les bénéficiaires ou donateurs..."
@@ -333,6 +336,9 @@ export function PublishAnnouncementForm({ initialIntent = "offer", initialUser }
           value={formState.description}
           onChange={(event) => updateField("description", event.target.value)}
         />
+        <span className="block text-sm leading-6 text-on-surface-variant">
+          Votre annonce est publique : n&apos;écrivez ni diagnostic, ni nom de patient, ni numéro de téléphone.
+        </span>
       </label>
 
       <div className={`rounded-xl border p-4 ${formState.intent === "offer" ? "border-secondary-container bg-secondary-container/10" : "border-primary-fixed bg-primary-fixed/20"}`}>
@@ -349,18 +355,31 @@ export function PublishAnnouncementForm({ initialIntent = "offer", initialUser }
         </div>
       </div>
 
+      {formState.intent === "need" ? (
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-outline-variant p-4">
+          <input required type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-primary" />
+          <span className="text-sm leading-6 text-on-surface-variant">
+            J&apos;accepte que cette demande soit publique, même si elle peut révéler une information de santé. Si je
+            publie pour un proche, j&apos;ai son accord.{" "}
+            <Link className="font-semibold text-primary underline underline-offset-4" href="/confidentialite" target="_blank">
+              Confidentialité
+            </Link>
+          </span>
+        </label>
+      ) : null}
+
       {error ? <p className="rounded-lg border border-error-container bg-error-container px-4 py-3 text-sm text-on-error-container">{error}</p> : null}
       {success ? <p className="rounded-lg border border-secondary-container bg-secondary-container/15 px-4 py-3 text-sm text-on-secondary-container">{success}</p> : null}
 
       {!canSubmit ? (
-        <p className="rounded-lg border border-outline-variant/30 bg-surface-container-low px-4 py-3 text-sm text-on-surface-variant">
+        <p className="rounded-lg border border-outline-variant/60 bg-surface-container-low px-4 py-3 text-sm text-on-surface-variant">
           Connectez-vous pour publier votre annonce.
         </p>
       ) : null}
 
       <div className="flex justify-center pt-2">
         <button
-          className="inline-flex items-center justify-center gap-3 rounded-full bg-primary px-8 py-4 text-sm font-semibold text-on-primary shadow-md transition hover:bg-primary-container hover:shadow-xl active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex items-center justify-center gap-3 rounded-lg bg-primary px-8 py-4 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
           disabled={!canSubmit || isPending}
           type="submit"
         >

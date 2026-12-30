@@ -60,8 +60,7 @@ export async function startConversation(
     return existing as ConversationRecord;
   }
 
-  // create new conversation — do not send client_id; it's set by the DB default (auth.uid())
-  // But since we're using service-side, we send both.
+  // RLS only accepts the insert when client_id is the caller and owner_id is the announcement author.
   const { data: created, error: insErr } = await supabase
     .from("conversations")
     .insert({
@@ -222,7 +221,7 @@ export async function getConversationDetail(
   }
 
   // Mark conversation as read for the current user
-  await supabase.rpc("mark_conversation_read", { conversation_id: conversationId });
+  await supabase.rpc("mark_conversation_read", { p_conversation_id: conversationId });
 
   const { data: msgs, error: msgErr } = await supabase
     .from("messages")

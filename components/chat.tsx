@@ -82,19 +82,26 @@ export default function Chat({
   const [reserveQty, setReserveQty] = useState(1);
   const [reserving, setReserving] = useState(false);
 
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const [initialLoadDone, setInitialLoadDone] = useState(false);
 
   const isFulfilled = annStatus === "fulfilled" || annStatus === "expired" || annStatus === "cancelled";
   const isStockOffer = (announcementType === "offer" || announcementType === "need") && stockRemaining != null && stockRemaining > 0;
 
   const scrollToBottom = useCallback(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    // Scroll the message list only, never the whole page.
+    const list = listRef.current;
+    list?.scrollTo({ top: list.scrollHeight, behavior: "smooth" });
   }, []);
 
   useEffect(() => {
     let cancelled = false;
     let channel: ReturnType<typeof supabase.channel> | null = null;
+
+    // Clears the unread badge for this conversation (owner_/client_last_read_at).
+    const markRead = () => {
+      void supabase.rpc("mark_conversation_read", { p_conversation_id: conversationId });
+    };
 
     async function init() {
       const { data: msgs } = await supabase
@@ -106,6 +113,7 @@ export default function Chat({
       if (cancelled) return;
       setMessages((msgs ?? []) as Message[]);
       setInitialLoadDone(true);
+      markRead();
 
       const topic = `realtime:public:messages:conversation_id=eq.${conversationId}`;
       const stale = supabase.getChannels().find((ch) => ch.topic === topic);
@@ -120,6 +128,7 @@ export default function Chat({
             if (prev.some((m) => m.id === newMsg.id)) return prev;
             return [...prev, newMsg];
           });
+          markRead();
           setNewMsgIds((prev) => new Set(prev).add(newMsg.id));
           setTimeout(() => {
             setNewMsgIds((prev) => {
@@ -387,7 +396,7 @@ export default function Chat({
                 <span className="text-xs font-medium text-primary">{otherUserName}</span>
               </div>
             )}
-            <div className="flex items-center gap-3 rounded-xl border border-outline-variant/30 bg-surface-container-lowest px-4 py-3 shadow-sm">
+            <div className="flex items-center gap-3 rounded-xl border border-outline-variant/60 bg-surface-container-lowest px-4 py-3 shadow-sm">
               <span className="material-symbols-outlined text-primary">phone_in_talk</span>
               <div>
                 <p className="text-sm font-semibold text-on-surface">Numéro de téléphone partagé</p>
@@ -396,7 +405,7 @@ export default function Chat({
               <button
                 type="button"
                 onClick={() => copyPhone(m.content)}
-                className="ml-auto shrink-0 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-on-primary transition hover:opacity-90"
+                className="ml-auto shrink-0 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-on-primary transition-colors hover:bg-primary-hover"
               >
                 Copier
               </button>
@@ -465,7 +474,7 @@ export default function Chat({
                 setReserveQty(stockRemaining ?? 1);
                 setShowReserveInput(true);
               }}
-              className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary transition hover:opacity-90"
+              className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover"
             >
               Réserver
             </button>
@@ -499,7 +508,7 @@ export default function Chat({
             type="button"
             onClick={createReservation}
             disabled={reserving}
-            className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary transition hover:opacity-90 disabled:opacity-50"
+            className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover disabled:opacity-50"
           >
             {reserving ? "..." : "Confirmer"}
           </button>
@@ -515,7 +524,7 @@ export default function Chat({
 
       {/* Reservation status card — visible to both participants when a reservation exists */}
       {reservation && (
-        <div className="rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-4">
+        <div className="rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
               <span className="material-symbols-outlined text-[20px] text-primary">bookmark</span>
@@ -532,7 +541,7 @@ export default function Chat({
 
           {/* Owner actions */}
           {isOwner && reservation.status !== "cancelled" && reservation.status !== "completed" && (
-            <div className="mt-3 flex flex-wrap gap-2 border-t border-outline-variant/20 pt-3">
+            <div className="mt-3 flex flex-wrap gap-2 border-t border-outline-variant/60 pt-3">
               {reservation.status === "pending" && (
                 <button
                   type="button"
@@ -548,7 +557,7 @@ export default function Chat({
                   type="button"
                   onClick={() => updateReservationStatus("completed")}
                   disabled={reserving}
-                  className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary transition hover:opacity-90 disabled:opacity-50"
+                  className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover disabled:opacity-50"
                 >
                   Terminée
                 </button>
@@ -577,7 +586,7 @@ export default function Chat({
       )}
 
       {/* Messages */}
-      <div className="flex h-[420px] flex-col overflow-y-auto rounded-xl border border-outline-variant/30 bg-surface-container-low p-4 md:h-[500px]">
+      <div ref={listRef} className="flex h-[420px] flex-col overflow-y-auto rounded-xl border border-outline-variant/60 bg-surface p-4 md:h-[500px]">
         {messages.length > 0 ? (
           <div className="mt-auto space-y-3">
             {messages.map((m) => (
@@ -593,7 +602,6 @@ export default function Chat({
             </div>
           </div>
         )}
-        <div ref={bottomRef} />
       </div>
 
       {error && (
@@ -610,6 +618,7 @@ export default function Chat({
             onClick={sharePhone}
             disabled={sharingPhone}
             className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-outline-variant text-on-surface-variant transition hover:bg-surface-container-low disabled:opacity-50"
+            aria-label="Partager mon numéro de téléphone"
             title="Partager mon numéro de téléphone"
           >
             <span className="material-symbols-outlined text-xl">phone</span>
@@ -618,16 +627,17 @@ export default function Chat({
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={handleKeyDown}
+            aria-label="Message"
             placeholder="Écrire un message..."
             className="flex-1 min-w-0 rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-3 text-sm outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20"
           />
           <button
             onClick={send}
             disabled={sending || !text.trim()}
-            className="flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary transition hover:opacity-90 active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100 md:px-5"
+            className="flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100 md:px-5"
           >
             {sending ? (
-              <span className="material-symbols-outlined text-lg">hourglass</span>
+              <span className="material-symbols-outlined text-lg">hourglass_top</span>
             ) : (
               <span className="material-symbols-outlined text-lg">send</span>
             )}

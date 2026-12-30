@@ -11,9 +11,10 @@ type WilayaOption = {
   name: string;
 };
 
+// Someone looking for Fortimel wants to see offers; a helper wants to see requests.
 const typeLabels: Record<AnnouncementType, string> = {
-  offer: "Offrir un trajet",
-  need: "Demander du Fortimel",
+  offer: "Je cherche du Fortimel",
+  need: "Je veux aider",
 };
 
 export function LandingAnnouncementSearch() {
@@ -47,20 +48,18 @@ export function LandingAnnouncementSearch() {
   const onSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (!destinationWilaya) {
-      return;
-    }
-
     const params = new URLSearchParams();
-    params.set("wilaya", destinationWilaya);
+    if (destinationWilaya) {
+      params.set("wilaya", destinationWilaya);
+    }
     params.set("type", announcementType);
 
     router.push(`/announcements?${params.toString()}`);
   };
 
   return (
-    <form className="mt-8 overflow-hidden rounded-[1.5rem] border border-outline-variant/30 bg-surface-container-lowest shadow-[0_12px_30px_rgba(15,82,186,0.12)]" onSubmit={onSubmit}>
-      <div className="flex border-b border-outline-variant/20">
+    <form className="mt-8 max-w-xl rounded-2xl border border-outline-variant/60 bg-surface-container-low p-3 md:p-4" onSubmit={onSubmit}>
+      <div className="grid grid-cols-2 gap-1 rounded-lg bg-surface-container-high p-1">
         {(["offer", "need"] as AnnouncementType[]).map((type) => {
           const active = announcementType === type;
 
@@ -68,9 +67,10 @@ export function LandingAnnouncementSearch() {
             <button
               key={type}
               type="button"
+              aria-pressed={active}
               onClick={() => setAnnouncementType(type)}
-              className={`flex-1 border-b-2 px-4 py-4 text-sm font-semibold transition-colors ${
-                active ? "border-primary bg-primary/5 text-primary" : "border-transparent text-on-surface-variant hover:bg-surface-container-low"
+              className={`rounded-md px-2 py-2.5 text-sm font-semibold transition-colors sm:text-[15px] ${
+                active ? "bg-surface text-primary shadow-sm" : "text-on-surface-variant hover:text-on-surface"
               }`}
             >
               {typeLabels[type]}
@@ -79,29 +79,26 @@ export function LandingAnnouncementSearch() {
         })}
       </div>
 
-      <div className="flex flex-col gap-3 p-3 md:flex-row md:items-stretch">
-        <label className="flex min-h-14 flex-1 items-center gap-2 rounded-lg border border-outline-variant/50 bg-surface-container-low px-3">
-          
-          <select
-            className="w-full bg-transparent py-3 text-base outline-none"
-            value={destinationWilaya}
-            onChange={(event) => setDestinationWilaya(event.target.value)}
-          >
-            <option value="">Choisir la wilaya de destination</option>
-            {wilayasList.map((wilaya) => (
-              <option key={wilaya.code} value={wilaya.name}>
-                {wilaya.name}
-              </option>
-            ))}
-          </select>
-        </label>
+      <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+        <select
+          aria-label="Wilaya"
+          className="h-12 w-full min-w-0 rounded-lg border border-outline-variant bg-surface px-3 text-base text-on-surface"
+          value={destinationWilaya}
+          onChange={(event) => setDestinationWilaya(event.target.value)}
+        >
+          <option value="">Toutes les wilayas</option>
+          {wilayasList.map((wilaya) => (
+            <option key={wilaya.code} value={wilaya.name}>
+              {String(wilaya.code).padStart(2, "0")} - {wilaya.name}
+            </option>
+          ))}
+        </select>
 
         <button
-          className="rounded-lg bg-primary px-6 py-4 text-sm font-semibold text-on-primary transition hover:shadow-[0_10px_24px_rgba(15,82,186,0.24)] disabled:cursor-not-allowed disabled:opacity-60"
-          disabled={!destinationWilaya}
+          className="h-12 shrink-0 rounded-lg bg-primary px-6 font-semibold text-on-primary transition-colors hover:bg-primary-hover"
           type="submit"
         >
-          Rechercher
+          Voir les annonces
         </button>
       </div>
     </form>

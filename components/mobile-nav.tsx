@@ -10,53 +10,44 @@ type MobileNavProps = {
 };
 
 const navItems = [
-  { href: "/", icon: "home", label: "Accueil" },
-  { href: "/announcements", icon: "volunteer_activism", label: "Dons" },
-  { href: "/publish", icon: "add_circle", label: "Publier" },
-  { href: "/my-announcements", icon: "badge", label: "Annonces" },
-  { href: "/my-demands", icon: "shopping_bag", label: "Demandes" },
-  { href: "/messages", icon: "chat", label: "Messages" },
+  { href: "/", icon: "home", label: "Accueil", member: false },
+  { href: "/announcements", icon: "search", label: "Annonces", member: false },
+  { href: "/publish", icon: "add_circle", label: "Publier", member: false },
+  { href: "/my-announcements", icon: "campaign", label: "Miennes", member: true },
+  { href: "/my-demands", icon: "volunteer_activism", label: "Demandes", member: true },
+  { href: "/messages", icon: "chat", label: "Messages", member: false },
 ] as const;
 
 export function MobileNav({ user }: MobileNavProps) {
   const pathname = usePathname();
 
-  function isActive(href: string) {
-    if (href === "/") return pathname === "/";
-    return pathname.startsWith(href);
-  }
-
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 flex items-center justify-around border-t border-outline-variant/30 bg-surface/95 px-1 py-1 backdrop-blur-md md:hidden">
-      {navItems.map((item) => {
-        const active = isActive(item.href);
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            className={`relative flex flex-1 flex-col items-center gap-0.5 py-1.5 text-center transition ${
-              active ? "text-primary" : "text-on-surface-variant"
-            }`}
-          >
-            <span className="relative inline-flex">
-              <span className="material-symbols-outlined text-[20px]">
-                {item.icon}
+    <nav
+      aria-label="Navigation mobile"
+      className="safe-area-bottom fixed inset-x-0 bottom-0 z-50 flex border-t border-outline-variant/60 bg-surface px-1 pt-1 lg:hidden"
+    >
+      {navItems
+        .filter((item) => user || !item.member)
+        .map((item) => {
+          const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+
+          return (
+            <Link
+              key={item.href}
+              aria-current={active ? "page" : undefined}
+              className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] transition-colors ${
+                active ? "font-bold text-primary" : "font-medium text-on-surface-variant"
+              }`}
+              href={item.href}
+            >
+              <span className="relative inline-flex">
+                <span aria-hidden="true" className="material-symbols-outlined text-[24px]">{item.icon}</span>
+                {user && item.href === "/messages" && <UnreadBadge />}
               </span>
-              {user && item.href === "/messages" && <UnreadBadge />}
-            </span>
-          </Link>
-        );
-      })}
-      <Link
-        href={user ? "/phone?next=/" : "/"}
-        className={`relative flex flex-1 flex-col items-center gap-0.5 py-1.5 text-center transition ${
-          pathname === "/phone" ? "text-primary" : "text-on-surface-variant"
-        }`}
-      >
-        <span className="material-symbols-outlined text-[20px]">
-          {user ? "account_circle" : "login"}
-        </span>
-      </Link>
+              {item.label}
+            </Link>
+          );
+        })}
     </nav>
   );
 }

@@ -16,40 +16,20 @@ type AnnouncementsPageProps = {
 
 function AnnouncementsPageSkeleton() {
   return (
-    <main className="bg-background text-on-background">
-      <header className="sticky top-0 z-50 border-b border-outline-variant/30 bg-surface/95 shadow-[0_1px_0_rgba(15,82,186,0.04)] backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-4 md:h-20 md:px-6 xl:px-8">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 animate-pulse rounded-full bg-surface-container-high" />
-            <div className="h-6 w-48 animate-pulse rounded bg-surface-container-high" />
-          </div>
-          <div className="hidden h-5 w-80 animate-pulse rounded bg-surface-container-high md:block" />
-          <div className="flex items-center gap-2">
-            <div className="h-10 w-28 animate-pulse rounded-lg bg-surface-container-high" />
-            <div className="h-10 w-24 animate-pulse rounded-lg bg-surface-container-high" />
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto flex max-w-[1280px] flex-col gap-6 px-4 py-6 md:px-6 xl:flex-row xl:px-8 xl:py-8">
-        <aside className="w-full xl:w-72">
-          <div className="h-[620px] animate-pulse rounded-xl border border-outline-variant/30 bg-surface-container-lowest" />
-        </aside>
-
-        <section className="min-w-0 flex-1 space-y-6">
-          <div className="h-28 animate-pulse rounded-[1.25rem] border border-outline-variant/30 bg-surface-container-lowest" />
-          <div className="grid gap-6 lg:grid-cols-2">
+    <div className="min-h-screen">
+      <div className="h-16 border-b border-outline-variant/60 bg-surface md:h-[72px]" />
+      <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-4 py-6 md:px-6 xl:flex-row xl:px-8 xl:py-8">
+        <div className="hidden h-[560px] w-72 shrink-0 animate-pulse rounded-xl bg-surface-container-high xl:block" />
+        <div className="flex-1">
+          <div className="h-10 w-64 animate-pulse rounded-lg bg-surface-container-high" />
+          <div className="mt-8 grid gap-5 md:grid-cols-2">
             {Array.from({ length: 4 }).map((_, index) => (
-              <div key={index} className="h-[380px] animate-pulse rounded-xl border border-outline-variant/30 bg-surface-container-lowest" />
+              <div key={index} className="h-60 animate-pulse rounded-xl border border-outline-variant/60 bg-surface" />
             ))}
           </div>
-        </section>
-
-        <aside className="w-full xl:w-80">
-          <div className="h-[420px] animate-pulse rounded-xl border border-outline-variant/30 bg-surface-container-lowest" />
-        </aside>
-      </main>
-    </main>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -70,6 +50,7 @@ async function AnnouncementsPageContent({ searchParams }: AnnouncementsPageProps
       *,
       product:products(*)
     `)
+    .not('status', 'in', '(cancelled,expired)')
     .order('created_at', { ascending: false });
 
   if (error) {

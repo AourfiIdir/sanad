@@ -2,6 +2,9 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { createClient } from "@/utils/supabase/server";
 import { MobileNav } from "@/components/mobile-nav";
+import { SignInPrompt } from "@/components/sign-in-prompt";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
 
 export default async function MyDemandsPage() {
   const cookieStore = await cookies();
@@ -12,25 +15,7 @@ export default async function MyDemandsPage() {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return (
-      <main className="bg-background text-on-background pt-28 md:pt-0">
-        <header className="sticky top-0 z-50 border-b border-outline-variant/30 bg-surface/95 shadow-sm">
-          <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-4 md:h-20 md:px-6 xl:px-8">
-            <Link className="text-xl font-semibold tracking-tight text-primary md:text-2xl" href="/">
-              L&apos;Escale Médicale
-            </Link>
-          </div>
-        </header>
-        <div className="mx-auto flex max-w-[1280px] flex-col items-center justify-center px-4 py-20 text-center">
-          <span className="material-symbols-outlined mb-4 text-5xl text-outline">shopping_bag</span>
-          <p className="text-lg text-on-surface-variant">Connectez-vous pour voir vos demandes.</p>
-          <Link className="mt-4 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-on-primary" href="/">
-            Retour à l&apos;accueil
-          </Link>
-        </div>
-        <MobileNav user={null} />
-      </main>
-    );
+    return <SignInPrompt title="Connectez-vous pour voir vos demandes" />;
   }
 
   // Fetch conversations where user is the client, with reservation + announcement data
@@ -74,7 +59,9 @@ export default async function MyDemandsPage() {
         .select("id, name")
         .in("id", ownerIds)
     : { data: null };
-  const ownerMap = new Map((owners ?? []).map((o: any) => [o.id, o.name ?? "Utilisateur"]));
+  const ownerMap = new Map<string, string>(
+    (owners ?? []).map((o: { id: string; name: string | null }) => [o.id, o.name ?? "Utilisateur"]),
+  );
 
   // Build map: conversation_id -> reservations
   const reservationsByConv = new Map<string, Array<{
@@ -105,11 +92,13 @@ export default async function MyDemandsPage() {
 
   const demands: DemandItem[] = conversations.map((c) => {
     const rawAnn = Array.isArray(c.announcement) ? c.announcement[0] : c.announcement;
-    const ann = rawAnn as { type: string; status: string; product: { name: string }[] | null } | null;
+    const ann = rawAnn as { type: string; status: string; product: { name: string } | { name: string }[] | null } | null;
+    // supabase-js types to-one embeds as arrays, but at runtime it returns an object
+    const product = Array.isArray(ann?.product) ? ann.product[0] : ann?.product;
     return {
       id: c.id,
       ownerName: ownerMap.get(c.owner_id) ?? "Utilisateur",
-      productName: (Array.isArray(ann?.product) ? ann?.product[0]?.name : null) ?? "Annonce",
+      productName: product?.name ?? "Annonce",
       announcementStatus: ann?.status ?? "active",
       reservations: reservationsByConv.get(c.id) ?? [],
     };
@@ -123,51 +112,23 @@ export default async function MyDemandsPage() {
   };
 
   return (
-    <main className="bg-background text-on-background pt-28 md:pt-0">
-      <header className="sticky top-0 z-50 border-b border-outline-variant/30 bg-surface/95 shadow-sm">
-        <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-4 md:h-20 md:px-6 xl:px-8">
-          <Link className="text-xl font-semibold tracking-tight text-primary md:text-2xl" href="/">
-            L&apos;Escale Médicale
-          </Link>
-          <nav className="hidden items-center gap-8 md:flex">
-            <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/">
-              Accueil
-            </Link>
-            <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/announcements">
-              Dons
-            </Link>
-            <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/my-announcements">
-              Mes annonces
-            </Link>
-            <Link className="border-b-2 border-primary pb-1 text-sm font-semibold text-primary" href="/my-demands">
-              Mes demandes
-            </Link>
-            <Link className="text-sm font-medium text-on-surface-variant transition-colors hover:text-primary" href="/messages">
-              Messages
-            </Link>
-          </nav>
-          <div className="flex items-center gap-2">
-            <Link className="hidden rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary transition hover:opacity-90 md:inline-flex" href="/publish">
-              Publier
-            </Link>
-          </div>
-        </div>
-      </header>
+    <main className="flex min-h-screen flex-col pb-16 lg:pb-0">
+      <SiteHeader user={user} />
 
-      <div className="mx-auto max-w-[1280px] px-4 py-8 md:px-6 xl:px-8">
+      <div className="mx-auto w-full max-w-[1280px] px-4 py-8 md:px-6 xl:px-8">
         <div className="mb-6">
-          <h1 className="text-3xl font-semibold text-primary md:text-[32px] md:leading-10">Mes demandes</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-on-surface md:text-4xl">Mes demandes</h1>
           <p className="mt-1 text-base text-on-surface-variant md:text-lg">Les réservations que les donateurs ont faites pour vous.</p>
         </div>
 
         {demands.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-outline-variant/40 bg-surface-container-lowest px-6 py-16 text-center">
+          <div className="rounded-xl border border-solid border-outline-variant/60 bg-surface-container-lowest px-6 py-16 text-center">
             <span className="material-symbols-outlined mb-3 block text-5xl text-outline">shopping_bag</span>
-            <p className="text-lg font-semibold text-primary">Aucune demande</p>
+            <p className="text-lg font-semibold text-on-surface">Aucune demande</p>
             <p className="mx-auto mt-2 max-w-md text-base text-on-surface-variant">
               Lorsque vous contactez un annonceur et qu&apos;il accepte de vous réserver des unités, elles apparaîtront ici.
             </p>
-            <Link className="mt-6 inline-flex rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-on-primary transition hover:opacity-90" href="/announcements">
+            <Link className="mt-6 inline-flex rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover" href="/announcements">
               Voir les annonces
             </Link>
           </div>
@@ -178,7 +139,7 @@ export default async function MyDemandsPage() {
               const latestReservation = demand.reservations[0];
 
               return (
-                <div key={demand.id} className="overflow-hidden rounded-xl border border-outline-variant/30 bg-surface-container-lowest">
+                <div key={demand.id} className="overflow-hidden rounded-xl border border-outline-variant/60 bg-surface-container-lowest">
                   <div className="p-5">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
@@ -200,7 +161,7 @@ export default async function MyDemandsPage() {
                     </div>
 
                     {activeReservations.length > 0 ? (
-                      <div className="mt-4 space-y-2 border-t border-outline-variant/10 pt-3">
+                      <div className="mt-4 space-y-2 border-t border-outline-variant/60 pt-3">
                         {activeReservations.map((r) => (
                           <div key={r.id} className="flex items-center justify-between rounded-lg bg-surface-container-low px-3 py-2 text-sm">
                             <div className="flex items-center gap-2">
@@ -216,7 +177,7 @@ export default async function MyDemandsPage() {
                         ))}
                       </div>
                     ) : (
-                      <div className="mt-3 border-t border-outline-variant/10 pt-3">
+                      <div className="mt-3 border-t border-outline-variant/60 pt-3">
                         <p className="text-sm text-on-surface-variant">Aucune réservation active.</p>
                       </div>
                     )}
@@ -237,6 +198,7 @@ export default async function MyDemandsPage() {
           </div>
         )}
       </div>
+      <SiteFooter />
       <MobileNav user={user} />
     </main>
   );

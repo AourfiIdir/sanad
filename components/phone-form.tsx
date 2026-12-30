@@ -49,7 +49,7 @@ export function PhoneForm({ user, redirectTo }: PhoneFormProps) {
   };
 
   return (
-    <div className="w-full max-w-md rounded-[1.5rem] border border-outline-variant/30 bg-surface-container-lowest p-6 shadow-[0_10px_24px_rgba(15,82,186,0.05)] sm:p-8">
+    <div className="w-full max-w-md rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 sm:p-8">
       <div className="mb-6 flex justify-center">
         <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary">
           <span className="material-symbols-outlined text-[32px]">phone</span>
@@ -94,7 +94,7 @@ export function PhoneForm({ user, redirectTo }: PhoneFormProps) {
 
         <div className="flex flex-col gap-3 pt-2">
           <button
-            className="inline-flex h-12 items-center justify-center rounded-full bg-primary px-6 text-sm font-semibold text-on-primary shadow-md transition hover:bg-primary-container hover:shadow-xl active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex h-12 items-center justify-center rounded-lg bg-primary px-6 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
             disabled={isPending || !phone.trim()}
             type="submit"
           >
@@ -103,7 +103,7 @@ export function PhoneForm({ user, redirectTo }: PhoneFormProps) {
           </button>
 
           <button
-            className="inline-flex h-12 items-center justify-center rounded-full border border-outline-variant bg-surface-container-low px-6 text-sm font-medium text-on-surface-variant transition hover:bg-surface-container active:scale-95"
+            className="inline-flex h-12 items-center justify-center rounded-lg border border-outline-variant bg-surface-container-low px-6 text-sm font-medium text-on-surface-variant transition hover:bg-surface-container active:scale-95"
             onClick={handleSkip}
             type="button"
           >
