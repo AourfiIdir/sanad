@@ -45,7 +45,7 @@ export default function ConfidentialitePage() {
 
       <LegalSection title="Qui peut voir quoi">
         <ul>
-          <li><strong>Tout le monde :</strong> vos annonces, votre nom, votre photo de profil et votre ville.</li>
+          <li><strong>Tout le monde :</strong> vos annonces, votre nom et votre ville.</li>
           <li><strong>La personne avec qui vous échangez :</strong> vos messages, et votre numéro si vous choisissez de le partager.</li>
           <li><strong>L&apos;équipe de Sanad :</strong> les données du site, si c&apos;est nécessaire pour traiter un signalement, une demande ou une panne.</li>
           <li><strong>Nos prestataires :</strong> Supabase, qui héberge les données, et Google, pour la connexion.</li>

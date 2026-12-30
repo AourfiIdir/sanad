@@ -28,3 +28,5 @@ Rules the app depends on (enforced in the database, keep them there):
 - Phone shares go through the `share_phone_number` RPC; clients can only insert `text` messages.
 - Never put a `service_role` / `sb_secret_` key in client code or in a committed file.
 - Reports ("Signaler") go through the `report_content` RPC; clients cannot insert into `reports`.
+- `user_public_profile` bypasses RLS on purpose, so it must stay read-only (never grant insert/update/delete on it).
+- The hosted project is linked (`supabase link`). Apply migrations with `supabase db push`, after a backup and with the owner's approval.

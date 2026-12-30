@@ -193,9 +193,9 @@ export default function Chat({
       });
 
       if (rpcErr) {
-        if (rpcErr.message?.includes("not a participant")) {
+        if (/not a participant/i.test(rpcErr.message)) {
           setError("Vous n'êtes pas un participant de cette conversation.");
-        } else if (rpcErr.message?.includes("no phone number")) {
+        } else if (/no phone number/i.test(rpcErr.message)) {
           setError("Ajoutez un numéro de téléphone à votre profil pour le partager.");
         } else {
           setError(rpcErr.message);
@@ -227,7 +227,7 @@ export default function Chat({
         .single();
 
       if (insErr) {
-        if (insErr.message?.includes("Stock insuffisant") || insErr.message?.includes("remaining_quantity") || insErr.message?.includes("check constraint")) {
+        if (/exceeds remaining stock/i.test(insErr.message)) {
           setError("Stock insuffisant. La réservation a été rejetée par le serveur.");
         } else {
           setError(insErr.message ?? "Erreur lors de la réservation");

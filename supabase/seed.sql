@@ -41,10 +41,10 @@ update public.users set phone = null,         city = 'Constantine', user_type = 
 update public.users set phone = '0554567890', city = 'Blida',       user_type = 'voyageur' where id = '44444444-4444-4444-4444-444444444444';
 
 -- Catalog
-insert into public.products (id, name, description, category, stock_estimate) values
-  ('aaaaaaaa-0000-0000-0000-000000000001', 'Fortimel Compact', 'Complément nutritionnel hypercalorique, 125 ml', 'nutrition', 100),
-  ('aaaaaaaa-0000-0000-0000-000000000002', 'Fortimel Protein', 'Complément nutritionnel hyperprotéiné, 200 ml', 'nutrition', 80),
-  ('aaaaaaaa-0000-0000-0000-000000000003', 'Fortimel Extra',   'Complément nutritionnel riche en énergie, 200 ml', 'nutrition', 60);
+insert into public.products (id, name, description, category) values
+  ('aaaaaaaa-0000-0000-0000-000000000001', 'Fortimel Compact', 'Complément nutritionnel hypercalorique, 125 ml', 'nutrition'),
+  ('aaaaaaaa-0000-0000-0000-000000000002', 'Fortimel Protein', 'Complément nutritionnel hyperprotéiné, 200 ml', 'nutrition'),
+  ('aaaaaaaa-0000-0000-0000-000000000003', 'Fortimel Extra',   'Complément nutritionnel riche en énergie, 200 ml', 'nutrition');
 
 -- Announcements (message format matches components/publish-announcement-form.tsx)
 insert into public.announcements (id, user_id, product_id, type, quantity, wilaya, daira, travel_date, message) values
